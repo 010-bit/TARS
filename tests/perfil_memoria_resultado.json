@@ -1,0 +1,75 @@
+{
+ "filas": [
+  {
+   "paso": "Python + Qt + módulos de TARS importados",
+   "veces": 1,
+   "mb": 118.9,
+   "delta_mb": 0,
+   "s": 0
+  },
+  {
+   "paso": "Ventana creada (núcleo 3D, HUD)",
+   "veces": 1,
+   "mb": 592.6,
+   "delta_mb": 215.2,
+   "s": 1.77
+  },
+  {
+   "paso": "Mensajes de chat (modelo falso)",
+   "veces": 60,
+   "mb": 635.4,
+   "delta_mb": 42.7,
+   "s": 15.25
+  },
+  {
+   "paso": "Abrir/cerrar Ajustes",
+   "veces": 6,
+   "mb": 635.8,
+   "delta_mb": 0.4,
+   "s": 4.26
+  },
+  {
+   "paso": "Abrir/cerrar Sala de control",
+   "veces": 6,
+   "mb": 639.4,
+   "delta_mb": 3.5,
+   "s": 5.03
+  },
+  {
+   "paso": "Captura de vigilancia (Qt, JPEG base64)",
+   "veces": 40,
+   "mb": 644.5,
+   "delta_mb": 5.1,
+   "s": 6.29
+  },
+  {
+   "paso": "Captura de partida (mss + numpy + JPEG)",
+   "veces": 80,
+   "mb": 644.7,
+   "delta_mb": 0.2,
+   "s": 10.94
+  },
+  {
+   "paso": "Mensajes con captura adjunta",
+   "veces": 30,
+   "mb": 655.1,
+   "delta_mb": 10.4,
+   "s": 8.34
+  },
+  {
+   "paso": "Voz Edge (síntesis por internet)",
+   "veces": 5,
+   "mb": 646.9,
+   "delta_mb": -8.2,
+   "s": 5.3
+  },
+  {
+   "paso": "Reposo 20 s",
+   "veces": 100,
+   "mb": 592.6,
+   "delta_mb": -54.3,
+   "s": 29.21
+  }
+ ],
+ "pesados": []
+}

@@ -1,0 +1,3 @@
+# Opcionales
+nvidia-ml-py      # lecturas de GPU NVIDIA en el panel de rendimiento
+bleak             # luces Bluetooth (experimental)

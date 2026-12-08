@@ -1,0 +1,5 @@
+# Voz local con Kokoro-82M (opcional). Requiere Python 3.10–3.12.
+# La primera ejecución descarga el modelo (~330 MB) desde Hugging Face.
+# Para GPU NVIDIA, instala antes PyTorch con CUDA: https://pytorch.org/get-started/locally/
+kokoro>=0.9
+soundfile

@@ -1,0 +1,8 @@
+# TARS OS — dependencias principales (Python 3.10–3.12)
+PyQt6>=6.5
+openai>=1.40
+psutil>=5.9
+numpy>=1.24
+keyring>=24     # guarda la clave en el Administrador de credenciales de Windows
+mss>=9.0        # captura rápida de la pantalla en el modo partida (sin congelar TARS ni el juego)
+edge-tts>=7.0   # voz gratis por defecto (voces de Microsoft Edge, sin clave; necesita internet)

@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+build/
+dist/
+*.spec
+!tars.spec
+*.egg-info/
+
+# Datos personales de TARS (nunca deben subirse)
+.tars/
+config.json
+config.local.json
+conversation.json
+memoria.json
+*.dañado.json
+*.log
+diagnostico-*.txt
+noticias.json
+error.log
+rendimiento-*.csv
+tars-voice-*
+
+# Copias y versiones antiguas de este proyecto
+respaldo_original/
+nueva_version/
+voice_engine.py/
+# (tars.py es el lanzador oficial: SÍ se sube)
+
+# Editores y sistema
+.vscode/
+.idea/
+*.code-workspace
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Resultados de las pruebas reales de rendimiento (se generan en tu PC)
+tests/prueba_*_resultado.json
+tests/prueba_partida_*.csv
+tests/captura_*.png
+
+# Paquetes de prueba (uno lleva una clave de Gemini) y salidas de herramientas
+paquete/
+Claude outputs/
+.ruff_cache/
+*.zip
+*.gguf
+ci/

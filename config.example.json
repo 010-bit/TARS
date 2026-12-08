@@ -1,0 +1,149 @@
+{
+  "humor": 60,
+  "honesty": 90,
+  "profile": "TARS",
+  "voice": true,
+  "comfort": true,
+  "theme": "glass",
+  "allow_screen": true,
+  "screen_confirm": true,
+  "base_url": "http://localhost:PUERTO/v1",
+  "model": "id-del-modelo",
+  "api_key": "PEGA-AQUI-TU-CLAVE",
+  "key_storage": "auto",
+  "tts_engine": "elevenlabs",
+  "eleven_api_key": "PEGA-AQUI-TU-CLAVE-DE-ELEVENLABS",
+  "eleven_voice": "JBFqnCBsd6RMkjVDRZzb",
+  "eleven_model": "eleven_flash_v2_5",
+  "eleven_stability": 0.45,
+  "eleven_similarity": 0.8,
+  "eleven_style": 0.15,
+  "eleven_speed": 1.0,
+  "kokoro_voice": "em_alex",
+  "kokoro_lang": "e",
+  "kokoro_speed": 1.0,
+  "profile_voice": true,
+  "tts_model": "",
+  "tts_voice": "",
+  "tts_format": "wav",
+  "profiles": {},
+  "appearance": {
+    "font_scale": 1.0,
+    "core_style": "full",
+    "spin": 1.0,
+    "themes": {},
+    "visual": {
+      "fx": true,
+      "bg_dim": 0,
+      "bg_speed": 1.0,
+      "particles": 1.0,
+      "glow": 1.0,
+      "core_size": 1.0,
+      "panel_opacity": 1.0,
+      "links": true,
+      "reticle": true,
+      "header": true,
+      "scene_fps": 30,
+      "panel_fps": 20
+    }
+  },
+  "performance": {
+    "fps": 60,
+    "game_mode": "auto",
+    "game_fps": 12,
+    "detect_fullscreen": true,
+    "presentmon_path": "",
+    "alerts": true,
+    "speak_alerts": false,
+    "overlay": false,
+    "adaptive": true,
+    "bg_fps": 24,
+    "gpu": true,
+    "dgpu": true
+  },
+  "memory": {
+    "enabled": true,
+    "suggest": true,
+    "no_sensitive": false
+  },
+  "wellbeing": {
+    "enabled": true,
+    "agua": {
+      "enabled": true,
+      "minutes": 60
+    },
+    "vista": {
+      "enabled": false,
+      "minutes": 20
+    },
+    "moverse": {
+      "enabled": true,
+      "minutes": 60
+    },
+    "dormir": {
+      "enabled": false,
+      "time": "23:30"
+    },
+    "quiet": {
+      "enabled": false,
+      "from": "22:00",
+      "to": "08:00"
+    },
+    "voice": false
+  },
+  "lights": {
+    "enabled": false,
+    "sync_states": false,
+    "base_scene": "",
+    "devices": [],
+    "scenes": []
+  },
+  "mic": {
+    "enabled": true,
+    "model": "small",
+    "language": "es",
+    "autosend": true
+  },
+  "watch": {
+    "enabled": false,
+    "attach": false,
+    "proactive": false,
+    "check_s": 20,
+    "comment_min": 5,
+    "pause_in_games": true,
+    "exclude": []
+  },
+  "greeting": {
+    "enabled": true,
+    "news": true,
+    "once_per_day": false
+  },
+  "news": {
+    "enabled": true,
+    "region": "LATAM",
+    "general": true,
+    "topics": [
+      "tecnología",
+      "videojuegos",
+      "inteligencia artificial"
+    ],
+    "feeds": [],
+    "count": 6,
+    "exclude": []
+  },
+  "actions_enabled": true,
+  "permissions": {
+    "abrir_app": "preguntar",
+    "abrir_web": "preguntar",
+    "ejecutar": "preguntar"
+  },
+  "start_minimized": false,
+  "layout": {
+    "collapsed": {
+      "stats": true,
+      "config": true,
+      "chat": false
+    },
+    "focus": false
+  }
+}

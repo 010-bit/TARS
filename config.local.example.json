@@ -1,0 +1,7 @@
+{
+  "_comentario": "Archivo PRIVADO: está en .gitignore. Copia esto como config.local.json y rellénalo.",
+  "base_url": "http://localhost:PUERTO/v1",
+  "model": "id-del-modelo",
+  "api_key": "",
+  "api_key_candidates": []
+}

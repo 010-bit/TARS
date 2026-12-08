@@ -1,0 +1,4 @@
+# Hablarle a TARS (opcional): pulsar para hablar con reconocimiento de voz local.
+# El modelo de reconocimiento se descarga la primera vez (tamaño según el modelo elegido).
+faster-whisper>=1.0
+sounddevice>=0.4
