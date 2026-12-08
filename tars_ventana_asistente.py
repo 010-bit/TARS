@@ -437,7 +437,8 @@ class AsistenteMixin:
         self._watch_cache = (time.monotonic(), b64)
         if not w.get("proactive", False) or change < float(w.get("min_change", 0.06)):
             return
-        if time.monotonic() - self._watch_last_comment < float(w.get("comment_min", 5)) * 60:
+        last = self._watch_last_comment          # 0 = aún no ha comentado (no «comentó al encender el PC»)
+        if last and time.monotonic() - last < float(w.get("comment_min", 5)) * 60:
             return
         self._watch_busy = True
         self._watch_last_comment = time.monotonic()
