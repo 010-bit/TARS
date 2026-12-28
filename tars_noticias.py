@@ -49,7 +49,7 @@ DEFAULTS = {
     "count": 6,                    # titulares por resumen
     "exclude": [],                 # palabras que no quieres ver (p. ej. «fútbol»)
 }
-GREET_DEFAULTS = {"enabled": True, "news": True, "once_per_day": False}
+GREET_DEFAULTS = {"enabled": True, "news": True, "calendar": True, "once_per_day": False}
 MAX_BYTES = 2 * 2**20
 CACHE_MIN = 30
 

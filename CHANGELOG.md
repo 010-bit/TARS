@@ -1,5 +1,45 @@
 # Cambios
 
+## 2.0.0 — de asistente a compañero de trabajo
+
+### Nuevo
+- **Puesto** (`~/.tars/puesto.md`): quién eres, qué hace por ti y sus reglas; acompaña a cada mensaje. Entrevista de ocho preguntas por chat («entrevístame») y reglas sueltas («regla: …»). No admite contraseñas y guarda la versión anterior.
+- **Recetas** (`~/.tars/recetas/`): procedimientos que se lanzan con `/nombre`, por su nombre en una frase o a criterio del modelo. Pueden marcarse como «solo cuando yo la lance». Tres ejemplos incluidos.
+- **Lectura**: TARS lee archivos (texto, código, CSV, .docx, .xlsx), carpetas y webs públicas, busca archivos por nombre y encadena hasta 8 pasos. Todos los resultados de una respuesta vuelven juntos en una sola consulta.
+- **Rutinas**: por días y hora o cada cierto tiempo (mínimo 15 min), dichas en lenguaje normal. Ensayo al crearlas, permisos propios de cada rutina, resultado en el chat y por Telegram, registro, y aviso «se me pasó» en vez de hacerlas a destiempo. Esperan mientras juegas y en modo Privacidad.
+- **Rutinas con TARS cerrado** (casilla en `F8` → Rutinas, apagada de fábrica): Windows abre TARS minimizado a la hora de cada rutina, también con batería. Si no toca nada, o estás en modo Privacidad, no llega a abrirse. Las de «cada N horas» no cuentan, para que TARS no se reabra todo el día.
+- **Calendario** de solo lectura con el enlace privado iCal (Google, Outlook, iCloud), sin iniciar sesión: hasta cuatro, con repeticiones, cambios y zonas horarias. En el chat, en Telegram, en el saludo y en «resumen de la mañana».
+- **Equipo**: de dos a cuatro ayudantes en paralelo, solo de lectura (de uno en uno con el cerebro local).
+- **Aprender de los errores**: cuaderno de incidencias, examen con examinador aparte que debe citar la respuesta (si la cita no existe, la nota no vale) y aviso solo de lo que antes aprobaba y ahora suspende.
+- **Centro de operaciones** (`F8`, botón OPERACIONES u «operaciones»).
+- **Telegram** también lee y encadena pasos antes de contestar, y entiende «mis rutinas», «lanza la rutina …», «mis recetas» y «pasa el examen».
+- **Plan B con el cerebro local**: si tu servidor no responde (apagado, sin tiempo, clave o cuenta caducada) y tienes el cerebro local descargado, TARS ofrece usarlo y repite la pregunta. Puedes elegir «siempre que pase» o «no preguntes más». Dura hasta «vuelve a mi servidor» o hasta reabrir TARS. Si ya había hecho algún paso del encargo, no lo repite solo.
+- **Las claves ya no se pierden solas**: si `config.json` faltaba o estaba dañado, al guardar ajustes TARS borraba también las claves del Administrador de credenciales. Ahora solo se borran si tú lo pides. Y si Telegram estaba vinculado y falta su token, lo dice al abrir.
+- **Aviso de «ya lo hice» falso**: si el modelo afirma que hizo algo sin pedir ninguna acción, TARS lo dice y ofrece exigírselo.
+
+### Seguridad
+- Cambiar sus propias instrucciones (regla, receta o rutina propuesta por el modelo) se firma siempre, una a una y con el texto completo, aunque tengas todo en «permitir».
+- Lo leído cuenta como contenido ajeno durante varios mensajes: después de leer, las acciones delicadas se confirman, y también cualquier dirección o búsqueda que no aparezca tal cual en lo que escribiste o leíste (así una web no puede sacar tus datos en una dirección).
+- También se confirman, después de leer algo ajeno, repartir trabajo entre ayudantes y los comandos que consultan otro equipo (`ping`, `nslookup`, rutas `\\servidor`). Por Telegram la precaución dura lo mismo que la conversación recordada.
+- Si el modelo se cae a mitad de un encargo, TARS cuenta lo que llegó a hacer y no lo repite solo.
+- Bloqueado siempre: los datos de TARS, carpetas de credenciales y archivos de claves. Las webs se comprueban contra la IP real de la conexión, también tras una redirección: nada de tu red local.
+- El enlace del calendario se guarda como una clave y, si lo pegas en el chat, no llega al modelo ni al historial. Del calendario solo salen título, hora y lugar. Una repetición malintencionada en una invitación no puede bloquear TARS.
+- El Centro de privacidad suma cinco filas: puesto y recetas, archivos, webs, calendario y rutinas.
+
+### Rendimiento (medido en un portátil i5-11400H con la gráfica Intel, 1920×1080, media de los cinco temas)
+- **Modo reposo**: sin tocarlo, TARS baja solo a 30 FPS a los 6 segundos, y a 12 si nadie usa el PC en 5 minutos. Vuelve a sus FPS al instante con el ratón, el teclado, la voz o una respuesta. Se puede apagar en ⚙ AJUSTES → RENDIMIENTO.
+- **Reflejos en la GPU**: un brillo en un botón hacía repintar la ventana entera unas 20 veces por segundo. Ahora van en una capa propia de la gráfica, con el mismo aspecto. Sin OpenGL todo sigue como antes.
+- CPU con la ventana delante, en % de un núcleo: de 115 a 87 mientras lo usas, 44 en reposo y 23 si no hay nadie.
+
+### Mejorado
+- La parte fija del prompt va primero y el servidor de modelos puede reutilizarla.
+- Los bloques de acción se leen como JSON de verdad: un `]]` o un salto de línea dentro de un archivo ya no los rompe. Una respuesta cortada a medias no ejecuta nada.
+- El código con dobles corchetes (`[[1, 2], [3, 4]]`) ya no desaparece de las respuestas.
+- El pie ya no dice «ENLACE SEGURO // AES-256», que no era cierto con cualquier servidor: dice si el modelo es LOCAL o REMOTO.
+- La cabecera muestra la versión real (antes, un «v9.0» fijo) y no pisa el reloj en la ventana mínima.
+- Si TARS está minimizado y lo abres otra vez, vuelve a pantalla completa en vez de a una ventana pequeña.
+- Las pruebas corren en paralelo, un proceso por archivo: de 47 s a unos 25 s con más pruebas.
+
 ## 1.10.0 — cerebro local: descargar y usar, sin configurar nada
 
 ### Nuevo

@@ -8,8 +8,8 @@ Principio: **primero estabilidad, después funciones**. Medir antes de optimizar
 |---|---|
 | Un único punto de entrada (`tars.py`) que comprueba Python y dependencias; el prototipo de consola con datos fijos ya no existe | ✅ |
 | Instalación documentada con dependencias base separadas de voz, micrófono y extras | ✅ |
-| Pruebas automáticas: estados, reintentos, cancelación, migración e importación del historial, memoria, luces, cierre de workers, interfaz con Qt real | ✅ 116 pruebas en la 1.8.1 (`tests/`) |
-| Pruebas en CI (GitHub Actions, Windows y Linux, Python 3.10–3.12) | ⬜ archivo listo, nunca ejecutado: se activa al subir el repositorio |
+| Pruebas automáticas: estados, reintentos, cancelación, migración e importación del historial, memoria, luces, cierre de workers, interfaz con Qt real | ✅ 188 pruebas en la 2.0.0 (`tests/`) |
+| Pruebas en CI (GitHub Actions, Windows y Linux, Python 3.10–3.12) | ✅ se ejecutan con cada cambio que se sube |
 | Clave: protegida con el almacén de Windows; sin él, elección consciente (texto plano o solo esta sesión); el campo nunca se rellena con la guardada | ✅ |
 | Límites de privacidad documentados (README → Privacidad) | ✅ |
 | Diagnóstico exportable sin claves, URL, modelo, conversaciones, memorias ni capturas | ✅ |
@@ -37,6 +37,7 @@ Principio: **primero estabilidad, después funciones**. Medir antes de optimizar
 - ✅ Saludo y noticias del día configurables (región, temas, feeds RSS, exclusiones).
 - ✅ Acciones en el PC (abrir apps/webs/carpetas, crear archivos, comandos, música, portapapeles) con permisos recordados.
 - ✅ Humor, honestidad, perfil, tema y voz configurables desde el chat.
+- ✅ Trabajo por su cuenta: puesto, recetas, lectura, calendario, rutinas, equipo, examen y centro de operaciones (2.0.0).
 - ✅ Ejecutable para Windows (`build_exe.ps1`), arranque con Windows y una sola instancia. Pendiente: instalador y actualización automática.
 - Búsqueda, etiquetas y borrado selectivo en conversaciones y memorias.
 - ✅ Estadísticas de partida comparables entre sesiones (solo con lo que TARS mide; sin tocar los juegos). Pendiente: APIs oficiales de cada juego.

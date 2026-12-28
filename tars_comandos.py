@@ -38,12 +38,20 @@ ACTION_WORDS = {"abrir_app": ("abrir app", "abrir aplicacion", "abrir programa",
                 "teclas": ("pulsar teclas", "controlar la musica", "multimedia", "volumen", "poner musica"),
                 "portapapeles": ("copiar al portapapeles", "portapapeles", "copiar"),
                 "luces": ("cambiar las luces", "controlar las luces", "luces"),
+                "leer_archivo": ("leer archivos", "leer mis archivos", "ver mis archivos", "ver mis carpetas",
+                                 "leer documentos"),
+                "leer_web": ("leer webs", "leer paginas", "leer paginas web"),
+                "leer_calendario": ("leer mi calendario", "ver mi calendario", "mirar mi calendario", "ver mi agenda",
+                                    "mirar mi agenda", "leer mi agenda"),
+                "equipo": ("usar ayudantes", "usar el equipo", "usar equipos"),
                 "recordatorio": ("poner recordatorios", "recordatorios", "avisarme", "recordarme")}
 ACTION_LABELS = {"abrir_app": "abrir programas", "abrir_web": "abrir páginas web",
                  "abrir_ruta": "abrir carpetas y archivos", "escribir_archivo": "crear o guardar archivos",
                  "ejecutar": "ejecutar comandos", "cerrar_app": "cerrar programas",
                  "teclas": "controlar la música y el volumen", "portapapeles": "copiar al portapapeles",
-                 "luces": "cambiar las luces", "recordatorio": "poner recordatorios"}
+                 "luces": "cambiar las luces", "recordatorio": "poner recordatorios",
+                 "leer_archivo": "leer tus archivos y carpetas", "leer_web": "leer páginas web",
+                 "leer_calendario": "leer tu calendario", "equipo": "usar ayudantes"}
 
 
 def norm(text):

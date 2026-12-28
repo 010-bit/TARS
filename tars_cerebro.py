@@ -30,7 +30,7 @@ from openai import OpenAI
 
 import tars_salidas as _salidas
 
-VERSION = "1.10.0"
+VERSION = "2.0.0"
 
 # ==================== CONFIG COMPARTIDA ====================
 # Junto a tars.py, o junto a TARS.exe si está empaquetado (nunca dentro del .exe).
@@ -89,6 +89,7 @@ DEFAULT_SETTINGS = {
     "eleven_style": 0.15, "eleven_speed": 1.0,
     "wa_token": "", "wa_app_secret": "",                        # WhatsApp: protegidas como las demás claves
     "tg_token": "",                                             # Telegram: token del bot, protegido igual
+    "cal_url": "",                                              # calendario: enlace privado, protegido igual
     "profiles": {},                                             # perfiles editados/creados
     "appearance": {},                                           # colores, fuentes, núcleo
     "performance": {},                                          # FPS, modo juego, telemetría
@@ -106,14 +107,16 @@ DEFAULT_SETTINGS = {
     "telegram": {},                                             # lo mismo, con un bot de Telegram
     "modes": {},                                                # modos de actividad (Trabajo, Juego…)
     "local_brain": {},                                          # cerebro local: descargado, activo, ofrecido
+    "routines": {},                                             # rutinas: abrir TARS a su hora si está cerrado
     "actions_enabled": True, "start_minimized": False,
 }
 DICT_KEYS = ("profiles", "appearance", "performance", "memory", "wellbeing", "lights", "mic",
              "watch", "news", "greeting", "permissions", "layout", "game", "whatsapp", "telegram",
-             "modes", "local_brain")
+             "modes", "local_brain", "routines")
 STR_KEYS = ("theme", "base_url", "model", "api_key", "tts_model", "tts_voice", "tts_format",
             "tts_engine", "kokoro_voice", "kokoro_lang", "key_storage",
-            "eleven_api_key", "eleven_voice", "eleven_voice_name", "eleven_model", "edge_voice", "wa_token", "wa_app_secret", "tg_token")
+            "eleven_api_key", "eleven_voice", "eleven_voice_name", "eleven_model", "edge_voice", "wa_token", "wa_app_secret", "tg_token",
+            "cal_url")
 ELEVEN_FLOATS = {"eleven_stability": (0.0, 1.0), "eleven_similarity": (0.0, 1.0), "eleven_style": (0.0, 1.0),
                  "eleven_speed": (0.7, 1.2),
                  "edge_speed": (0.5, 2.0), "edge_pitch": (-30.0, 30.0)}     # también los de Edge
@@ -272,7 +275,7 @@ KEYRING_USER = "api_key"
 ELEVEN_KEYRING_USER = "elevenlabs_api_key"
 SECRET_FIELDS = {"api_key": KEYRING_USER, "eleven_api_key": ELEVEN_KEYRING_USER,
                  "wa_token": "whatsapp_token", "wa_app_secret": "whatsapp_app_secret",
-                 "tg_token": "telegram_token"}   # campo → nombre en el almacén
+                 "tg_token": "telegram_token", "cal_url": "calendario"}   # campo → nombre en el almacén
 
 
 def keyring_available():
@@ -352,7 +355,13 @@ def save_settings(settings):
                 key = payload.get(field, "") or ""
                 slot = "value" if user == KEYRING_USER else user
                 if mode == "keyring":
-                    ok = _secret_cache.get(slot) == key or secret_set(key, user)
+                    known = _secret_cache.get(slot)
+                    # Vacía y nunca leída (config.json nuevo, perdido o dañado) no es «olvídala»: si hay una
+                    # guardada en Windows, se queda, y vuelve a usarse al abrir TARS otra vez.
+                    if not key and known is None:
+                        payload[field], payload[field + "_store"] = "", "keyring"
+                        continue
+                    ok = known == key or secret_set(key, user)
                     if ok:
                         _secret_cache[slot] = key
                         payload[field], payload[field + "_store"] = "", "keyring"   # nunca en el JSON
@@ -444,11 +453,19 @@ def build_system_prompt(settings, memories=None, context_note=None):
         "Formato: texto claro y directo; usa listas solo si aportan claridad. Tus respuestas "
         "pueden leerse en voz alta, así que evita tablas y adornos de markdown salvo que pidan código.",
     ]
-    if memories:
-        lines.append("Datos que el usuario te autorizó a recordar (úsalos solo si vienen al caso, "
-                     "sin mencionarlos de forma forzada):\n" + "\n".join(f"- {m}" for m in memories))
+    try:
+        import tars_puesto
+        job = tars_puesto.prompt_note()
+    except Exception:
+        LOGGER.exception("Puesto")
+        job = None
+    if job:
+        lines.append(job)
     if context_note:
         lines.append(context_note)
+    if memories:                                 # cambian con cada mensaje: al final (ver build_context_note)
+        lines.append("Datos que el usuario te autorizó a recordar (úsalos solo si vienen al caso, "
+                     "sin mencionarlos de forma forzada):\n" + "\n".join(f"- {m}" for m in memories))
     return "\n".join(lines)
 
 

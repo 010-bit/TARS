@@ -252,21 +252,22 @@ def test_elevenlabs_sin_creditos_sigue_con_edge():
 def test_sin_hilos_huerfanos_al_cambiar_de_voz_o_de_microfono():
     import threading
 
+    before = set(threading.enumerate())              # los de pruebas anteriores no cuentan: acaban cuando les toca
+
     def alive(prefix):
-        return [t for t in threading.enumerate() if t.name.startswith(prefix)]
-    base_tts, base_mic = len(alive("tars-tts")), len(alive("tars-mic"))
+        return [t for t in threading.enumerate() if t.name.startswith(prefix) and t not in before]
     engines = [V.VoiceEngine(base_url="", api_key="", engine="edge") for _ in range(4)]
-    assert len(alive("tars-tts")) == base_tts + 4
+    assert len(alive("tars-tts")) == 4
     for e in engines:
         e.shutdown(wait=0)                           # como al guardar los ajustes de voz
-    deadline = time.time() + 3
-    while time.time() < deadline and len(alive("tars-tts")) > base_tts:
+    deadline = time.time() + 15                      # tarda ~0,5 s; de más por si el equipo va cargado
+    while time.time() < deadline and alive("tars-tts"):
         time.sleep(0.05)
-    assert len(alive("tars-tts")) == base_tts, "quedaron hilos de voz vivos"
+    assert not alive("tars-tts"), "quedaron hilos de voz vivos"
     mics = [V.SpeechInput(event_sink=lambda *a: None) for _ in range(3)]
     for m in mics:
         m.close()
-    deadline = time.time() + 3
-    while time.time() < deadline and len(alive("tars-mic")) > base_mic:
+    deadline = time.time() + 15
+    while time.time() < deadline and alive("tars-mic"):
         time.sleep(0.05)
-    assert len(alive("tars-mic")) == base_mic, "quedaron hilos de micrófono vivos"
+    assert not alive("tars-mic"), "quedaron hilos de micrófono vivos"

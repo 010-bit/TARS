@@ -32,7 +32,9 @@ def build_context_note(prompt, extras):
                                       watching=bool(extras.get("watching")),
                                       screen_allowed=bool(extras.get("screen_allowed")))
         if extras.get("actions_note"):
-            note += "\n" + extras["actions_note"]
+            # Lo fijo primero y lo que cambia en cada mensaje (hora, CPU…) al final: así el servidor de
+            # modelos reutiliza lo ya procesado. En el cerebro local se nota mucho.
+            note = extras["actions_note"] + "\n" + note
         return note
     except Exception:
         LOGGER.exception("No se pudo construir el contexto del equipo")
@@ -77,6 +79,8 @@ def query_model(req_id, prompt, config, cancel_event=None, memories=None, extras
         if tail:
             response_queue.put(("stream_chunk", req_id, tail))
         reply, actions = acciones.extract(reply)
+        if finish == "length":                   # respuesta cortada: sus acciones podrían ir a medias
+            actions = []
         stored = reply + ("\n[pedí: " + "; ".join(acciones.describe(a) for a in actions) + "]" if actions else "")
         # Respuestas vacías, truncadas, filtradas o detenidas no se guardan como turno completo.
         saved = cerebro.is_complete_reply(stored, finish) and history.add_turn(prompt, stored.strip(), epoch)

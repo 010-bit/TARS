@@ -37,7 +37,7 @@ def link_kind(base_url):
     return "LOCAL (en tu PC o tu red)" if local else "REMOTO (fuera de tu red)"
 
 
-def flows(settings, base_url="", watch_on=False):
+def flows(settings, base_url="", watch_on=False, routines_on=0):
     """Cada cosa que puede salir del PC: dict(key, que, donde, cuando, on, toggle, canal)."""
     srv = f"Tu servidor de modelos · {link_kind(base_url)}"
     watch = _sec(settings, "watch")
@@ -46,6 +46,8 @@ def flows(settings, base_url="", watch_on=False):
     wa = _sec(settings, "whatsapp")
     news = _sec(settings, "news")
     mem = _sec(settings, "memory")
+    perms = _sec(settings, "permissions")
+    acts = bool(settings.get("actions_enabled", True))
     screen = bool(settings.get("allow_screen", True))
     send = bool(settings.get("send_screen", True))
     engine = settings.get("tts_engine", "edge")
@@ -84,8 +86,31 @@ def flows(settings, base_url="", watch_on=False):
         {"key": "noticias", "que": "Peticiones de titulares (sin datos tuyos)", "donde": "Google Noticias y tus RSS",
          "cuando": "Al saludarte o al pedir noticias", "on": bool(news.get("enabled", True)),
          "toggle": "news.enabled", "canal": "noticias"},
+        {"key": "puesto", "que": "Tu puesto y los títulos de tus recetas", "donde": srv,
+         "cuando": "En cada mensaje (se editan en el centro de operaciones, F8)", "on": True, "toggle": None,
+         "canal": None},
+        {"key": "archivos", "que": "El texto de los archivos y carpetas que lea para ti (tapa claves y contraseñas)",
+         "donde": srv, "cuando": "Cuando le pides algo que lo necesita; sin permiso «permitir», te pregunta antes",
+         "on": acts and perms.get("leer_archivo") != "bloquear", "toggle": "permissions.leer_archivo", "canal": None},
+        {"key": "webs", "que": "La dirección de cada página que lea", "donde": "Esa web (y su texto, a tu servidor)",
+         "cuando": "Cuando le pides leer una página; nunca direcciones de tu red local",
+         "on": acts and perms.get("leer_web") != "bloquear", "toggle": "permissions.leer_web", "canal": "web"},
+        {"key": "calendario", "que": "Título, hora y lugar de tus eventos (nunca la descripción ni los invitados)",
+         "donde": srv, "cuando": "Al preguntar por tu agenda, en el saludo y en rutinas que lo usen; se descarga del "
+                                 "servidor de tu calendario",
+         "on": bool(settings.get("cal_url")) and acts and perms.get("leer_calendario") != "bloquear",
+         "toggle": "permissions.leer_calendario" if settings.get("cal_url") else None, "canal": "calendario"},
+        {"key": "rutinas", "que": "Los encargos de tus rutinas y lo que necesiten leer", "donde": srv,
+         "cuando": ("A su hora, y Windows abre TARS si está cerrado" if (settings.get("routines") or {}).get("wake") else
+                    "A su hora, con TARS abierto") + f" ({routines_on} activas; se pausan en F8)",
+         "on": bool(routines_on), "toggle": None, "canal": None},
     ]
     return out
+
+
+def _active_routines(win):
+    store = getattr(win, "routines", None)
+    return sum(bool(r["activa"]) for r in store.items()) if store is not None else 0
 
 
 def summary_text(settings, win=None):
@@ -93,7 +118,7 @@ def summary_text(settings, win=None):
     from tars_cerebro import API_BASE_URL
     watch_on = bool(win.watch_on()) if win is not None and hasattr(win, "watch_on") else False
     lines = ["Lo que sale de tu PC ahora:"]
-    for f in flows(settings, API_BASE_URL, watch_on):
+    for f in flows(settings, API_BASE_URL, watch_on, _active_routines(win)):
         mark = "●" if f["on"] else "○"
         last = f" · última vez {salidas.ago(f['canal'])}" if f["canal"] and f["on"] else ""
         lines.append(f"{mark} {f['que']} → {f['donde']}{last}")
@@ -195,11 +220,13 @@ def _dialog_class():
             import tars_cerebro as cerebro
             self._filling = True
             try:
-                for r, f in enumerate(flows(tars_config, cerebro.API_BASE_URL, self.win.watch_on()), start=1):
+                for r, f in enumerate(flows(tars_config, cerebro.API_BASE_URL, self.win.watch_on(),
+                                               _active_routines(self.win)), start=1):
                     row = self._rows.get(f["key"])
                     if row is None:
                         box = QCheckBox()
-                        box.setToolTip("Siempre activo: es el chat" if not f["toggle"] else "Activar / desactivar")
+                        box.setToolTip("Se cambia donde indica la columna «Cuándo»" if not f["toggle"] and f["key"] != "modelo"
+                                       else "Siempre activo: es el chat" if not f["toggle"] else "Activar / desactivar")
                         box.toggled.connect(lambda on, k=f["key"]: self._toggle(k, on))
                         labels = [QLabel() for _ in range(4)]
                         for lb in labels:
@@ -259,6 +286,9 @@ def _dialog_class():
                 w.start_whatsapp() if on else w.stop_whatsapp()
             elif key == "noticias":
                 tars_config.setdefault("news", {})["enabled"] = bool(on)
+            elif key in ("archivos", "webs", "calendario"):   # encender vuelve a «preguntar», nunca a «permitir»
+                w.set_permission({"archivos": "leer_archivo", "webs": "leer_web"}.get(key, "leer_calendario"),
+                                 "preguntar" if on else "bloquear")
             w.config_save_timer.start()
             w._refresh_settings()
             self.refresh()

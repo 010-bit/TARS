@@ -32,6 +32,40 @@ class DispositivosMixin:
     Mezcla de TarsWindow: usa self.* de la ventana."""
 
     # ---------- rendimiento y modo juego ----------
+    # Reposo: si nadie toca TARS y no está haciendo nada, el núcleo gira tan despacio (menos de 2 píxeles
+    # por fotograma) que a 30 FPS se ve igual y gasta la mitad. «ausente»: nadie toca el PC hace rato.
+    REST_AFTER, AWAY_AFTER = 6.0, 300.0
+    REST_FPS = {"reposo": 30, "ausente": 12}
+    _rest = None
+    _last_touch = 0.0
+
+    def wake_up(self):
+        """Alguien usa TARS (ratón, teclado, voz) o cambió de estado: vuelve a sus FPS en el acto."""
+        self._last_touch = time.monotonic()
+        if self._rest is not None:
+            self._rest = None
+            self.apply_performance()
+
+    def rest_tick(self, now=None, away_s=None):
+        """Dos veces por segundo: ¿toca descansar?"""
+        now = time.monotonic() if now is None else now
+        core = self.core_widget
+        busy = (self.state.state != "idle" or self.request_active or core.dragging or core.show_perf
+                or core.transition > 0 or abs(core.spin_x) + abs(core.spin_y) > 0.05
+                or bool(core.boost_until and time.monotonic() < core.boost_until))
+        if busy or not section("performance").get("rest", True):
+            self._last_touch, rest = now, None
+        elif now - self._last_touch < self.REST_AFTER:
+            rest = None
+        else:
+            rest = "reposo"
+            if now - self._last_touch >= self.AWAY_AFTER:
+                away_s = sistema.idle_seconds() if away_s is None else away_s
+                rest = "ausente" if away_s >= self.AWAY_AFTER else "reposo"
+        if rest != self._rest:
+            self._rest = rest
+            self.apply_performance()
+
     def apply_performance(self):
         """FPS objetivo según el modo: normal, juego o minimizado."""
         pf = section("performance")
@@ -49,7 +83,10 @@ class DispositivosMixin:
                 fps = min(fps, cap)                # el equipo no llega: se baja solo
             if not self.isActiveWindow():
                 fps = min(fps, int(pf.get("bg_fps", 24)))   # TARS en segundo plano
+            fps = min(fps, self.REST_FPS.get(self._rest, 60))
         fps = max(4, min(60, fps))
+        if fps != getattr(self, "target_fps", None):
+            self._fps_changed = time.monotonic()
         self.target_fps = fps
         interval = int(1000 / fps)
         if self.timer.interval() != interval or not self.timer.isActive():
@@ -61,6 +98,8 @@ class DispositivosMixin:
         pf = section("performance")
         if not pf.get("adaptive", True) or self.game_active or self.core_widget.paused or not self.isActiveWindow():
             return
+        if self._rest is not None or time.monotonic() - getattr(self, "_fps_changed", 0.0) < 3:
+            return                                 # en reposo va lento a propósito: no es que el equipo no llegue
         wanted = int(pf.get("fps", 60))
         cap = getattr(self, "adaptive_cap", None) or wanted
         real = self.core_widget.fps_smooth

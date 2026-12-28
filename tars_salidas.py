@@ -11,7 +11,7 @@ import time
 _LOCK = threading.Lock()
 LAST = {}                       # canal → instante (time.time())
 COUNT = {}                      # canal → veces desde que se abrió TARS
-CHANNELS = ("modelo", "pantalla", "voz", "telegram", "whatsapp", "noticias")
+CHANNELS = ("modelo", "pantalla", "voz", "telegram", "whatsapp", "noticias", "web", "calendario")
 
 
 def note(channel):

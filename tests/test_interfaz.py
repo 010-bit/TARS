@@ -44,7 +44,7 @@ def chat_calls():
 
 def send(text):
     WIN.send_command(text)
-    return wait(lambda: not WIN.request_active)
+    return wait(lambda: not WIN.request_active, 20)      # con el PC cargado, 6 s se quedaban cortos
 
 
 def test_arranca_sin_configuracion_y_no_envia_nada():
@@ -284,7 +284,7 @@ def test_voz_gratis_con_edge_desde_ajustes():
         assert ui.tars_config["tts_engine"] == "edge" and ui.tars_config["edge_voice"] == "es-MX-JorgeNeural"
         assert ui.tars_config["edge_speed"] == 1.1 and ui.tars_config["edge_pitch"] == -8.0
         assert WIN.voice_engine is not None and WIN.voice_engine.engine == "edge"
-        assert wait(lambda: said, 4) and said[0][0] == "es-MX-JorgeNeural" and said[0][2] == -8
+        assert wait(lambda: said, 15) and said[0][0] == "es-MX-JorgeNeural" and said[0][2] == -8
         assert "JORGE" in WIN.core_widget.profile_label
         dlg.refresh()
         assert dlg.edge_voice.currentData() == "es-MX-JorgeNeural" and dlg.edge_speed_lbl.text() == "110 %"
@@ -371,7 +371,7 @@ def test_acciones_peligrosas_se_confirman_siempre_o_se_bloquean():
 
     def settle():
         """Espera a que la acción termine y su resultado se anote, sin encadenar otra consulta."""
-        WIN._action_hops = 3
+        WIN._action_hops = WIN.MAX_HOPS
         assert wait(lambda: ran, 3)
         assert wait_until(lambda: not [t for t in threading.enumerate() if t.name == "tars-action_done"], 3)
         pump()
@@ -935,6 +935,92 @@ def test_vision_continua_apagada_de_fabrica_y_con_consentimiento():
     no_qt_errors()
 
 
+def test_reposo_baja_los_fps_y_despierta_al_instante():
+    from PyQt6.QtCore import QEvent, QPointF, Qt
+    from PyQt6.QtGui import QMouseEvent
+    pf = ui.section("performance")
+    old = dict(pf)
+    core = WIN.core_widget
+    try:
+        WIN.isActiveWindow = lambda: True
+        pf.update(fps=60, adaptive=True, rest=True)
+        WIN.adaptive_cap = None
+        assert wait(lambda: WIN.state.state == "idle" and not WIN.request_active, 20)
+        core.transition = core.spin_x = core.spin_y = 0.0
+        core.boost_until, core.show_perf, core.dragging = 0, False, False
+        WIN.timer.stop()                                        # el reloj real no se cuela en la prueba
+        WIN._last_touch, WIN._rest = 1000.0, None
+        WIN.apply_performance()
+        WIN.timer.stop()
+        assert WIN.target_fps == 60
+        WIN.rest_tick(now=1003.0)
+        assert WIN._rest is None and WIN.target_fps == 60       # aún es pronto
+        WIN.rest_tick(now=1007.0)
+        assert WIN._rest == "reposo" and WIN.target_fps == 30
+        core.fps_smooth = 30.0
+        WIN._fps_changed = 0.0
+        WIN.adapt_fps()
+        assert WIN.adaptive_cap is None                         # ir lento a propósito no es «el equipo no llega»
+        WIN.rest_tick(now=1400.0, away_s=5.0)
+        assert WIN._rest == "reposo"                            # usa el PC con otra cosa: sigue a 30
+        WIN.rest_tick(now=1401.0, away_s=400.0)
+        assert WIN._rest == "ausente" and WIN.target_fps == 12
+        WIN.rest_tick(now=1402.0, away_s=0.0)
+        assert WIN._rest == "reposo" and WIN.target_fps == 30   # volvió al PC
+        ev = QMouseEvent(QEvent.Type.MouseMove, QPointF(5, 5), QPointF(5, 5), Qt.MouseButton.NoButton,
+                         Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier)
+        APP.sendEvent(WIN, ev)
+        assert WIN._rest is None and WIN.target_fps == 60       # mover el ratón lo despierta en el acto
+        for wake in (lambda: WIN.state.set("listening", "prueba"), lambda: WIN.state.set("idle", "prueba")):
+            WIN._last_touch = 0.0
+            WIN._rest = "ausente"
+            wake()
+            assert WIN._rest is None and WIN.target_fps == 60   # también al cambiar de estado
+        WIN._last_touch = 1000.0
+        core.dragging = True
+        WIN.rest_tick(now=1100.0)
+        assert WIN._rest is None                                # mientras se usa, nunca descansa
+        core.dragging = False
+        pf["rest"] = False
+        WIN._last_touch = 1000.0
+        WIN.rest_tick(now=1200.0)
+        assert WIN._rest is None and WIN.target_fps == 60       # se puede apagar en Ajustes
+    finally:
+        del WIN.isActiveWindow
+        core.dragging = False
+        pf.clear()
+        pf.update(old)
+        WIN.wake_up()
+        WIN.apply_performance()
+    no_qt_errors()
+
+
+def test_reflejos_sin_gpu_los_pinta_cada_control_y_con_capa_no():
+    from PyQt6.QtGui import QPixmap
+    assert WIN.stage.layer is None and not WIN.btn_send.overlay_in_layer()      # sin OpenGL: como siempre
+
+    class Capa:
+        ready = False
+    btn, calls = WIN.btn_send, []
+    orig, fps = type(btn)._paint_overlay, type(btn).overlay_fps
+    type(btn)._paint_overlay = lambda self, p, t: calls.append(1)
+    type(btn).overlay_fps = lambda self: 20
+    try:
+        def paint():
+            calls.clear()
+            btn.render(QPixmap(btn.size()))
+            return len(calls)
+        assert paint() == 1
+        btn._cc_layer = Capa()
+        assert paint() == 1                                     # la capa aún no está lista
+        btn._cc_layer.ready = True
+        assert paint() == 0                                     # ya los pinta ella: no salen dos veces
+    finally:
+        type(btn)._paint_overlay, type(btn).overlay_fps = orig, fps
+        btn._cc_layer = None
+    no_qt_errors()
+
+
 def test_modos_de_actividad_a_mano_automaticos_y_restaurar():
     import tars_sistema
     from tars_estado import appearance
@@ -943,6 +1029,7 @@ def test_modos_de_actividad_a_mano_automaticos_y_restaurar():
     real_list = tars_sistema.list_windows
     wins = []
     tars_sistema.list_windows = lambda exclude_pid=None, limit=30: list(wins)
+    WIN.mode_timer.stop()                # aquí la hora es simulada: el reloj real no puede colarse en medio
     try:
         WIN.bar_humor.setValue(60)
         WIN.change_humor(60)
@@ -1009,6 +1096,7 @@ def test_modos_de_actividad_a_mano_automaticos_y_restaurar():
         assert WIN.active_mode() is None and ui.tars_config["humor"] == 60
         dlg.close()
     finally:
+        WIN.mode_timer.start(4000)
         tars_sistema.list_windows = real_list
         WIN.game_active = None
         if WIN.active_mode():

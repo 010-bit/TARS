@@ -8,12 +8,13 @@ import datetime
 import threading
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
                              QLineEdit, QPushButton)
-from PyQt6.QtCore import Qt, QPointF, QRectF, QLineF
+from PyQt6.QtCore import Qt, QPoint, QPointF, QRectF, QLineF, QTimer
 from PyQt6.QtGui import (QPainter, QColor, QPen, QBrush, QPolygonF, QPixmap, QRadialGradient, QLinearGradient, QConicalGradient, QPainterPath,
                          QFontMetricsF, QRegion, QImage)
 import numpy as np
 
 from tars_estado import (
+    VERSION,
     LOGGER,
     ANIM,
     UI_SCALE,
@@ -1209,7 +1210,7 @@ class _CoreBase:
         # título con halo
         tf = make_font(theme["font_sys"], 17, True, 2.2)
         p.setFont(tf)
-        title = "TARS // NÚCLEO v9.0"
+        title = "TARS // NÚCLEO " + VERSION
         tx, ty = w * 0.033, h * 0.047
         gc = QColor(prim)
         gc.setAlpha(55)
@@ -1230,6 +1231,8 @@ class _CoreBase:
                 "00:00:00") - 18 - w * 0.37
             if QFontMetricsF(p.font()).horizontalAdvance(status) > room:
                 status = f"ESTADO: {state}"
+                if QFontMetricsF(p.font()).horizontalAdvance(status) > room:
+                    status = ""                         # en la ventana mínima manda el reloj
         p.drawText(QPointF(w * 0.37, ty - 2), status)
         status_end = w * 0.37 + QFontMetricsF(p.font()).horizontalAdvance(status)
         sub = make_font(theme["font_mono"], 8, True, 1.0)
@@ -1292,7 +1295,7 @@ class _CoreBase:
         line(p, w * 0.03, yf, w * 0.97, yf)
         p.setFont(make_font(theme["font_mono"], 9, True, 1.0))
         p.setPen(hexa(theme["primary"], 170))
-        p.drawText(QPointF(w * 0.03, yf + 16), f"ENLACE SEGURO // AES-256 // {link_label()}")
+        p.drawText(QPointF(w * 0.03, yf + 16), f"MODELO // {link_label()}")
         p.drawText(QPointF(w * 0.97 - 70, yf + 16), f"FPS {self.fps_smooth:.0f}")
 
     def _draw_perf(self, p, w, h):
@@ -1342,7 +1345,8 @@ try:
     from PyQt6.QtOpenGLWidgets import QOpenGLWidget
     from PyQt6.QtGui import QSurfaceFormat
     from PyQt6.QtOpenGL import (QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat, QOpenGLPaintDevice,
-                                QOpenGLTextureBlitter, QOpenGLVersionFunctionsFactory, QOpenGLVersionProfile)
+                                QOpenGLShader, QOpenGLShaderProgram, QOpenGLTextureBlitter,
+                                QOpenGLVersionFunctionsFactory, QOpenGLVersionProfile)
     from PyQt6.QtCore import QSize, QRect
 except ImportError:                  # PyQt6 sin OpenGL: solo software
     QOpenGLWidget = None
@@ -1462,8 +1466,161 @@ if QOpenGLWidget is not None:
             m = QOpenGLTextureBlitter.targetTransform(QRectF(0, 0, vw, vh), QRect(0, 0, vw, vh))
             self._blitter.blit(self._scene_tex, m, QOpenGLTextureBlitter.Origin.OriginBottomLeft)
             self._blitter.release()
+
+    class OverlayGL(QOpenGLWidget):
+        """Capa transparente, encima de todo, con los reflejos animados de paneles, botones y barras.
+
+        Pintados en cada control, un reflejo de 25 px obligaba a Qt a repintar y subir a la gráfica la
+        ventana ENTERA ~20 veces por segundo (si algo cambia en el mismo fotograma que el núcleo, Qt
+        junta las dos zonas): un tercio de la CPU de TARS. Aquí los dibuja la GPU y los controles no se
+        tocan. Hasta que la capa está lista (o si no hay OpenGL) cada control pinta los suyos.
+
+        QPainter deja el color ya multiplicado por su opacidad, pero Qt vuelve a multiplicarlo al componer
+        una capa «siempre encima» (los reflejos salían apagados). Por eso se pintan en una textura aparte
+        y un sombreador mínimo deshace la primera multiplicación."""
+
+        VERT = "void main() { gl_TexCoord[0] = gl_MultiTexCoord0; gl_Position = gl_Vertex; }"
+        FRAG = ("uniform sampler2D tex; void main() { vec4 c = texture2D(tex, gl_TexCoord[0].xy);"
+                " gl_FragColor = c.a > 0.0 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }")
+
+        def __init__(self, parent, hosts):
+            super().__init__(parent)
+            fmt = QSurfaceFormat()
+            fmt.setAlphaBufferSize(8)
+            self.setFormat(fmt)
+            self.setAttribute(Qt.WidgetAttribute.WA_AlwaysStackOnTop)
+            self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self.ready = False
+            self.hosts = list(hosts)
+            self._clock = 0.0
+            self._drawn = False
+            for x in self.hosts:
+                x._cc_layer = self
+
+        def initializeGL(self):
+            self._fbo = self._fbo_ms = None
+            try:
+                prof = QOpenGLVersionProfile()
+                prof.setVersion(2, 0)
+                self._f = QOpenGLVersionFunctionsFactory.get(prof, self.context())
+                self._prog = QOpenGLShaderProgram(self)
+                ok = (self._f is not None
+                      and self._prog.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Vertex, self.VERT)
+                      and self._prog.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Fragment, self.FRAG)
+                      and self._prog.link())
+            except Exception:
+                LOGGER.exception("Capa de reflejos")
+                ok = False
+            if not ok:
+                self._give_up()
+            elif not self.ready:
+                self.ready = True
+                for x in self.hosts:
+                    x.update()                          # que borren el reflejo que llevaban pintado
+
+        def _give_up(self):
+            """Sin capa: cada control vuelve a pintar sus reflejos."""
+            LOGGER.warning("Sin capa de reflejos en la GPU; cada control pinta los suyos")
+            self.ready = False
+            for x in self.hosts:
+                x._cc_layer = None
+            QTimer.singleShot(0, self.hide)
+
+        def tick(self, dt):
+            """En cada fotograma: repinta la capa a los FPS del control que más pida."""
+            if not self.ready:
+                return
+            self._clock += dt
+            fps = max((x.overlay_fps() for x in self.hosts if x.isVisible()), default=0)
+            if fps and self._clock >= 1.0 / fps:
+                self._clock = 0.0
+                self.update()
+            elif not fps and self._drawn:
+                self.update()                           # se quitaron los efectos: dejarla vacía
+
+        def paintGL(self):
+            f = getattr(self, "_f", None)
+            if f is None:
+                return
+            f.glClearColor(0.0, 0.0, 0.0, 0.0)
+            f.glClear(0x4000)                           # GL_COLOR_BUFFER_BIT
+            if not self.ready:
+                return
+            try:
+                self._paint_layer(f)
+            except Exception:
+                LOGGER.exception("Fallo pintando la capa de reflejos")
+                QOpenGLFramebufferObject.bindDefault()
+                self._give_up()
+
+        def _paint_layer(self, f):
+            dpr = self.devicePixelRatioF()
+            size = QSize(max(1, int(self.width() * dpr)), max(1, int(self.height() * dpr)))
+            if self._fbo is None or self._fbo.size() != size:
+                fmt = QOpenGLFramebufferObjectFormat()
+                fmt.setAttachment(QOpenGLFramebufferObject.Attachment.CombinedDepthStencil)
+                self._fbo = QOpenGLFramebufferObject(size, fmt)
+                if GL_SAMPLES > 0:
+                    fmt.setSamples(GL_SAMPLES)
+                    self._fbo_ms = QOpenGLFramebufferObject(size, fmt)
+            target = self._fbo_ms or self._fbo
+            target.bind()
+            f.glClear(0x4000)
+            dev = QOpenGLPaintDevice(size)
+            dev.setDevicePixelRatio(dpr)
+            p = QPainter(dev)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+            self._drawn = False
+            for x in self.hosts:
+                if not x.isVisible() or not x.overlay_fps():
+                    continue
+                self._drawn = True
+                p.save()
+                p.translate(QPointF(x.mapTo(self.parentWidget(), QPoint(0, 0))))
+                p.setOpacity(x.chrome_opacity())
+                x._paint_overlay(p, ANIM["t"])
+                p.restore()
+            p.end()
+            target.release()
+            if self._fbo_ms is not None:
+                QOpenGLFramebufferObject.blitFramebuffer(self._fbo, self._fbo_ms)
+            QOpenGLFramebufferObject.bindDefault()
+            if not self._drawn:
+                return
+            f.glViewport(0, 0, size.width(), size.height())
+            for cap in (0x0BE2, 0x0B71, 0x0B90, 0x0C11):   # mezcla, profundidad, plantilla y recorte: fuera
+                f.glDisable(cap)
+            f.glActiveTexture(0x84C0)
+            f.glBindTexture(0x0DE1, self._fbo.texture())
+            self._prog.bind()
+            self._prog.setUniformValue("tex", 0)
+            f.glBegin(0x0007)                              # un rectángulo que cubre la ventana
+            for x, y in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                f.glTexCoord2f(x, y)
+                f.glVertex2f(2.0 * x - 1.0, 2.0 * y - 1.0)
+            f.glEnd()
+            self._prog.release()
+            f.glBindTexture(0x0DE1, 0)
 else:
-    Core3DGL = None
+    Core3DGL = OverlayGL = None
+
+
+def make_overlay(core, parent, hosts):
+    """Capa de reflejos en la GPU; None si el núcleo va por software."""
+    if OverlayGL is None or not getattr(core, "gl", False) or _os.getenv("TARSPERF_CAPA", "1") != "1":
+        return None
+    try:
+        layer = OverlayGL(parent, hosts)
+        layer.setGeometry(parent.rect())
+        layer.raise_()
+        return layer
+    except Exception:
+        LOGGER.exception("Sin capa de reflejos en la GPU; cada control pinta los suyos")
+        for x in hosts:
+            x._cc_layer = None
+        return None
 
 
 def make_core(parent=None, gpu=None):

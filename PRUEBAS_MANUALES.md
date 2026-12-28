@@ -100,6 +100,23 @@ Antes de jugar: servidor de modelos encendido, clave de ElevenLabs puesta (o Kok
 | 7 | Cerrar el juego | Vuelve la ventana grande con el informe de la partida en el chat | |
 | 8 | Comparar FPS del juego con TARS cerrado y abierto (contador del juego o de NVIDIA, Alt+R) | Diferencia pequeña (medido con carga 3D: −3 %) | |
 
+## Trabajo por su cuenta (2.0)
+
+| # | Paso | Esperado | OK |
+|---|---|---|---|
+| 1 | «entrevístame», contestar y Guardar; preguntar «¿quién soy?» | Contesta con lo del puesto | |
+| 2 | «dame el resumen de la mañana» | Usa la receta: titulares reales y estado del PC | |
+| 3 | «¿qué hay en mi carpeta de descargas?» | Pide permiso para leer y luego contesta con lo que hay | |
+| 4 | «cada día a las HH:MM (dentro de 3 minutos) dame los titulares» → Crear → Ensayar | Se ensaya y, a su hora, se lanza sola y escribe el resultado | |
+| 5 | Cerrar TARS antes de la hora de una rutina y abrirlo 3 horas después | «Se me pasó…», sin lanzarla | |
+| 6 | `F8` → Rutinas → marcar «Abrir TARS a la hora…», cerrar TARS y esperar la hora | Se abre minimizado, parpadea en la barra al terminar y el resultado está en el chat | |
+| 7 | Con Telegram: esperar una rutina y escribir «mis rutinas» desde el celular | Llega el resultado y la lista | |
+| 8 | Corregirle: «no, te dije que…» → Apuntar → «pasa el examen» | La pregunta sale en el examen con su nota | |
+| 9 | «con un equipo, compara estas dos páginas: …» | Tarjeta con los encargos; al aceptar, resultado y detalle en F8 → Equipo | |
+| 10 | Con el cerebro local descargado, apagar tu servidor y preguntar algo | Tarjeta «¿Lo uso mientras tanto?»; al aceptar, contesta esa pregunta | |
+| 11 | Encender tu servidor y escribir «vuelve a mi servidor» | Indicador en verde con tu modelo de siempre | |
+| 12 | Conectar tu calendario en ⚙ AJUSTES → ASISTENTE y preguntar «¿qué tengo hoy?» | Los eventos de hoy con su hora correcta, también los que se repiten | |
+
 ## Seguridad de las acciones
 
 | # | Paso | Esperado | OK |

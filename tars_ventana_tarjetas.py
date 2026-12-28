@@ -111,10 +111,14 @@ class TarjetasMixin:
             else:
                 memory_store.delete(card["id"])
                 self._system_line("Memoria borrada.", self.DIM)
+        elif card["type"].startswith("ops-"):
+            self.ops_card(action, card)
         elif card["type"] == "coach":
             self.coach_consent(action == "coach-yes")
         elif card["type"] == "watch":
             self.watch_consent(action == "watch-yes")
+        elif card["type"] == "local-plan-b":
+            self.fallback_card(action, card)
         elif card["type"] == "local":
             self.local_card(action, card)
         elif card["type"] == "remind":

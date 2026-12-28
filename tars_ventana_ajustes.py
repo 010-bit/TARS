@@ -155,7 +155,8 @@ class AjustesMixin:
         tars_config["api_key"] = ""
         cerebro.apply_connection(tars_config)
         cerebro.API_KEY = ""
-        cerebro.save_settings(tars_config)            # también la borra del almacén protegido
+        cerebro.save_settings(tars_config)
+        cerebro.secret_set("")                        # y del almacén protegido, aunque no se hubiera leído
         estado.client = cerebro.create_client()
         self._system_line("Clave olvidada: ya no está guardada en ningún sitio.", self.DIM)
         if self.settings_dialog is not None:

@@ -6,6 +6,8 @@
     python tars.py --diagnostico    informe del equipo para reportar fallos (sin claves ni chats)
     python tars.py --version
     python tars.py --inicio         (lo usa el arranque con Windows; respeta «iniciar minimizado»)
+    python tars.py --rutinas        (lo usa Windows a la hora de una rutina; si no toca nada, no abre nada)
+    python tars.py --datos CARPETA  usa otra carpeta de datos en vez de ~/.tars
 
 Empaquetado como TARS.exe (ver build_exe.ps1) funciona igual: TARS.exe --consola, etc.
 
@@ -76,6 +78,8 @@ def _show_problems(problems):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--datos" in argv[:-1]:                                # antes de importar nada que lea los datos
+        os.environ["TARS_DATA_DIR"] = argv[argv.index("--datos") + 1]
     if "--version" in argv:
         import tars_cerebro
         print(f"TARS OS {tars_cerebro.VERSION}")

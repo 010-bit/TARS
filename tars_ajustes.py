@@ -242,7 +242,7 @@ class SettingsDialog(AparienciaMixin, AsistenteTabMixin, ConexionMixin, VozTabMi
                    self.wb_bed, self.wb_bed_time, self.wb_quiet, self.wb_q_from, self.wb_q_to, self.wb_voice,
                    self.li_enabled, self.li_sync, self.li_base, self.pf_fps, self.pf_mode, self.pf_game_fps,
                    self.pf_full, self.pf_procs, self.pf_alerts, self.pf_speak, self.pf_overlay,
-                   self.pf_adaptive, self.pf_bg_fps, self.pf_gpu, self.pf_dgpu]
+                   self.pf_adaptive, self.pf_rest, self.pf_bg_fps, self.pf_gpu, self.pf_dgpu]
         blocked += [w for pair in self.wb_rows.values() for w in pair]
         for wdg in blocked:
             wdg.blockSignals(True)
@@ -357,6 +357,7 @@ class SettingsDialog(AparienciaMixin, AsistenteTabMixin, ConexionMixin, VozTabMi
             self.pf_dgpu.setChecked(bool(sistema.gpu_preference()) if dg is None else bool(dg))
             self._pf_gpu_refresh()
             self.pf_adaptive.setChecked(bool(pf.get("adaptive", True)))
+            self.pf_rest.setChecked(bool(pf.get("rest", True)))
             self.pf_bg_fps.setValue(int(pf.get("bg_fps", 24)))
             self.pf_full.setChecked(bool(pf.get("detect_fullscreen", True)))
             self.pf_procs.setPlainText("\n".join(pf.get("game_processes") or sistema.DEFAULT_GAME_PROCESSES))

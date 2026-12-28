@@ -83,7 +83,10 @@ class CachedChrome:
     _cc_pix = None
     _cc_offset = 0.0
     _cc_base_tq = None
+    _cc_beat = None
+    _cc_fresh = False
     _cc_ov_clock = 0.0
+    _cc_layer = None               # capa de GPU que pinta los reflejos (ver tars_hud.OverlayGL)
     BASE_FPS = {}                  # estilo → FPS a los que se rehace la base (0 = estática)
     OVERLAY_FPS = {}               # estilo → FPS de la capa animada (0 = sin animación)
 
@@ -108,6 +111,9 @@ class CachedChrome:
     def _paint_overlay(self, p, t):
         pass
 
+    def overlay_in_layer(self):
+        return self._cc_layer is not None and self._cc_layer.ready
+
     def _base_tq(self):
         fps = self.chrome_fps()
         return (math.floor(ANIM["t"] * fps + self._cc_offset), fps) if fps else (0, 0)
@@ -116,20 +122,35 @@ class CachedChrome:
         """Llamado en cada fotograma: repinta solo cuando toca (base o capa animada)."""
         if not self.isVisible():
             return
-        tq, _fps = self._base_tq()
+        tq, fps = self._base_tq()
+        if self.overlay_in_layer() and fps:
+            # Con la GPU, cada repintado de un control sube a la gráfica casi toda la ventana. Las bases que
+            # «respiran» se preparan por turnos (sin tirones) y se enseñan todas en el mismo fotograma.
+            if tq != self._cc_base_tq:
+                self._cc_base_tq = tq
+                self._build_base()
+                self._cc_fresh = True
+            beat = math.floor(ANIM["t"] * fps)
+            if beat != self._cc_beat:
+                self._cc_beat = beat
+                if self._cc_fresh:
+                    self._cc_fresh = False
+                    self.update()
+            return
         if tq != self._cc_base_tq:
             self._cc_base_tq = tq
             self.update()
             self._cc_ov_clock = 0.0
             return
-        ofps = self.overlay_fps()
+        ofps = 0 if self.overlay_in_layer() else self.overlay_fps()
         if ofps:
             self._cc_ov_clock += dt
             if self._cc_ov_clock >= 1.0 / ofps:
                 self._cc_ov_clock = 0.0
                 self.update(self.overlay_region())
 
-    def paintEvent(self, event):
+    def _build_base(self):
+        """Rehace la base guardada si cambió algo de lo que se ve."""
         w, h = self.width(), self.height()
         if w < 2 or h < 2:
             return
@@ -146,12 +167,17 @@ class CachedChrome:
             self._paint_chrome(q, (tq - self._cc_offset) / fps if fps else 0.0)
             q.end()
             self._cc_key, self._cc_pix = key, pm
+
+    def paintEvent(self, event):
+        if self.width() < 2 or self.height() < 2:
+            return
+        self._build_base()
         p = QPainter(self)
         op = self.chrome_opacity()
         if op < 0.999:
             p.setOpacity(op)
         p.drawPixmap(0, 0, self._cc_pix)
-        if self.overlay_fps():
+        if not self.overlay_in_layer() and self.overlay_fps():
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
             self._paint_overlay(p, ANIM["t"])

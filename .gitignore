@@ -16,6 +16,10 @@ config.json
 config.local.json
 conversation.json
 memoria.json
+puesto.md
+rutinas.json
+rutinas-registro*.jsonl
+aprendizaje.json
 *.dañado.json
 *.log
 diagnostico-*.txt

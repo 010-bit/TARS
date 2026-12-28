@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtGui import QColor, QBrush, QFont
 
+import tars_calendario as calendario
 import tars_cerebro as cerebro
 import tars_memoria as memoria
 import tars_luces as luces
@@ -213,6 +214,7 @@ class AsistenteTabMixin:
         form.addRow(self._title("SALUDO Y NOTICIAS"))
         chk("enabled", "Saludarme al abrir TARS", "greeting", True)
         chk("news", "Incluir las noticias del día en el saludo", "greeting", True)
+        chk("calendar", "Incluir lo que te queda hoy en el calendario, si está conectado", "greeting", True)
         chk("once_per_day", "Saludar solo la primera vez de cada día", "greeting", False)
         chk("enabled", "Noticias activadas (también con «noticias» o «noticias de …»)", "news", True)
         self.as_region = QComboBox()
@@ -243,6 +245,22 @@ class AsistenteTabMixin:
         form.addRow("Ocultar", self.as_news_excl)
         spin("count", "Titulares por resumen", "news", 2, 15, 6, "")
         form.addRow("", self._button("PROBAR: NOTICIAS AHORA", lambda: self.win.show_news()))
+
+        form.addRow(self._title("CALENDARIO"))
+        self.cal_link = QLineEdit()
+        self.cal_link.setEchoMode(QLineEdit.EchoMode.Password)
+        self.cal_link.returnPressed.connect(self._cal_save)
+        form.addRow("Enlace privado", self.cal_link)
+        btns = QHBoxLayout()
+        btns.addWidget(self._button("CONECTAR", self._cal_save))
+        btns.addWidget(self._button("DESCONECTAR", lambda: self.win.cal_disconnect()))
+        form.addRow("", btns)
+        self.cal_status = self._note("")
+        form.addRow("Estado", self.cal_status)
+        form.addRow("", self._note(calendario.HOW_TO + " Outlook y iCloud también dan un enlace .ics o webcal://. Puedes "
+                                   "pegar hasta cuatro, separados por espacios. TARS solo puede leer: a tu modelo le llegan "
+                                   "título, hora y lugar, nunca la descripción ni los invitados. Quien tenga el enlace puede "
+                                   "ver tu calendario: se guarda protegido, y en Google puedes restablecerlo cuando quieras."))
 
         form.addRow(self._title("ACCIONES EN EL PC"))
         self.as_actions = QCheckBox("Permitir que TARS haga cosas en el PC (abrir apps, webs, archivos, comandos…)")
@@ -293,6 +311,17 @@ class AsistenteTabMixin:
                     prof.addItem(f"personalidad: {n}", n)
             prof.setCurrentIndex(max(0, prof.findData(ov.get("profile"))))
             voice.setCurrentIndex(max(0, voice.findData(ov.get("voice"))) if "voice" in ov else 0)
+
+    def _cal_save(self):
+        self.win.cal_connect(self.cal_link.text())
+
+    def set_cal_status(self, ok, text):
+        self.cal_status.setText({True: "● ", False: "✖ ", None: ""}[ok] + text)
+        self.cal_status.setStyleSheet("" if ok is None else f"color: {theme['accent'] if ok else '#ff6b6b'};")
+        if ok:
+            self.cal_link.clear()                     # nunca se queda a la vista ni se rellena
+        self.cal_link.setPlaceholderText("•••••••• guardado — pega otro solo si quieres cambiarlo"
+                                         if tars_config.get("cal_url") else "https://calendar.google.com/calendar/ical/…/basic.ics")
 
     def _tg_save(self):
         c = self.win.tg_cfg()
@@ -382,6 +411,8 @@ class AsistenteTabMixin:
     def _as_refresh(self):
         self._wa_refresh()
         self._tg_refresh()
+        self.set_cal_status(*getattr(self.win, "cal_state", None) or (
+            (True, "Conectado") if tars_config.get("cal_url") else (False, "Sin conectar")))
         self._modes_refresh()
         watch = self.win.watch_cfg()
         greet = self.win.greet_cfg()

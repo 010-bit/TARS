@@ -4,6 +4,7 @@ Se importa ANTES que cualquier módulo de TARS y deja un entorno aislado:
   • datos en una carpeta temporal (nunca toca tu ~/.tars),
   • ignora config.local.json y las variables TARS_* (nunca llama a tu servidor),
   • sustituye «keyring» por uno en memoria (nunca toca el Administrador de credenciales),
+  • sustituye el Programador de tareas de Windows por uno en memoria,
   • sustituye «bleak» por tiras Bluetooth simuladas,
   • Qt en modo «offscreen» (sin ventanas en pantalla),
   • voz y micrófono desactivados (no se descargan ni cargan modelos).
@@ -66,6 +67,26 @@ import logging  # noqa: E402
 _log = logging.getLogger("tars")
 _log.addHandler(logging.NullHandler())      # sin ruido en la salida de las pruebas
 _log.propagate = False
+
+
+# ---------------------------------------------------------------- Programador de tareas simulado
+import tars_inicio  # noqa: E402
+SCHED = {"tasks": {}, "calls": [], "error": None}       # nunca se toca el de Windows
+
+
+def _fake_schtasks(*args):
+    SCHED["calls"].append(args[0])
+    name = args[args.index("/TN") + 1]
+    if SCHED["error"]:
+        return False, SCHED["error"]
+    if args[0] == "/Create":
+        SCHED["tasks"][name] = Path(args[args.index("/XML") + 1]).read_bytes().decode("utf-16")
+    elif args[0] == "/Delete":
+        SCHED["tasks"].pop(name)
+    return args[0] != "/Query" or name in SCHED["tasks"], ""
+
+
+tars_inicio._schtasks = _fake_schtasks
 
 
 # ---------------------------------------------------------------- keyring en memoria

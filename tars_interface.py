@@ -26,6 +26,8 @@ from PyQt6.QtGui import QColor, QBrush, QTextCursor, QTextCharFormat, QTextBlock
 import tars_cerebro as cerebro
 import tars_inicio as inicio
 import tars_luces as luces
+import tars_modos as modos
+import tars_rutinas as rutinas
 import tars_sistema as sistema
 from tars_voz import VoiceEngine
 import tars_estado as estado
@@ -55,6 +57,7 @@ from tars_estado import (
 from tars_hud import (
     Core3DWidget,
     make_core,
+    make_overlay,
     HUDBar,
     HUDButton,
     HUDPanel,
@@ -81,6 +84,7 @@ from tars_ventana_asistente import AsistenteMixin
 from tars_ventana_juego import JuegoMixin
 from tars_ventana_whatsapp import WhatsAppMixin
 from tars_ventana_telegram import TelegramMixin
+from tars_ventana_operaciones import OperacionesMixin
 from tars_ventana_modos import ModosMixin
 from tars_ventana_cerebro_local import CerebroLocalMixin
 from tars_ventana_tarjetas import (
@@ -120,8 +124,15 @@ class PushToTalkFilter(QObject):
         self.konami = tars_bobadas.Konami()
         self._last_stamp = None
 
+    # Cualquier señal de que alguien usa TARS lo saca del reposo en ese mismo instante.
+    ACTIVITY = frozenset((QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
+                          QEvent.Type.Wheel, QEvent.Type.KeyPress, QEvent.Type.TouchBegin, QEvent.Type.TouchUpdate,
+                          QEvent.Type.DragMove))
+
     def eventFilter(self, obj, event):
         et = event.type()
+        if et in self.ACTIVITY:
+            self.win.wake_up()
         if et == QEvent.Type.KeyPress and not event.isAutoRepeat():
             stamp = (event.timestamp(), event.key())         # el mismo evento pasa por varios objetos
             if stamp != self._last_stamp:
@@ -142,15 +153,17 @@ class PushToTalkFilter(QObject):
 class _Stage(QWidget):
     """Contenedor de la ventana: el núcleo (software u OpenGL) al fondo y el resto encima."""
     core = None
+    layer = None                       # reflejos de los controles, en la GPU (tars_hud.OverlayGL)
 
     def resizeEvent(self, e):
-        if self.core is not None:
-            self.core.setGeometry(self.rect())
+        for wdg in (self.core, self.layer):
+            if wdg is not None:
+                wdg.setGeometry(self.rect())
         super().resizeEvent(e)
 
 
 # ==================== VENTANA ====================
-class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, JuegoMixin, AsistenteMixin, VozMixin, DispositivosMixin, AjustesMixin, TarjetasMixin, QMainWindow):
+class TarsWindow(OperacionesMixin, CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, JuegoMixin, AsistenteMixin, VozMixin, DispositivosMixin, AjustesMixin, TarjetasMixin, QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"TARS OS {VERSION}")
@@ -209,8 +222,11 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         self.apply_theme_styles()
         self.reload_profiles()
         self.render_history(intro=True)
-        if inicio.started_at_login() and tars_config.get("start_minimized", False):
-            self.showMinimized()                   # al iniciar Windows: discreto, en la barra de tareas
+        if inicio.started_for_routines() or (inicio.started_at_login() and tars_config.get("start_minimized", False)):
+            # lo abrió Windows: discreto, en la barra de tareas; al pulsarlo sale a pantalla completa, como siempre.
+            # (WA_ShowWithoutActivating no vale aquí: en Windows deja la ventana a la vista)
+            self.setWindowState(Qt.WindowState.WindowMinimized | Qt.WindowState.WindowFullScreen)
+            self.show()
         else:
             self.showFullScreen()
 
@@ -239,6 +255,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
             if not offer:
                 QTimer.singleShot(700, lambda: self.open_settings("CONEXIÓN"))
         QTimer.singleShot(4000, self.ask_stale_memory)
+        self.setup_operations()
         self.setup_game()
         self.setup_assistant()
         self.setup_whatsapp()
@@ -317,6 +334,10 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         self.btn_mic.pressed.connect(self.mic_start)
         self.btn_mic.released.connect(self.mic_stop)
 
+        self.stage.layer = make_overlay(self.core_widget, self.stage, (
+            self.panel_stats, self.panel_config, self.panel_chat, self.input_frame, self.btn_send, self.btn_mic,
+            self.bar_cpu, self.bar_ram, self.bar_honesty, self.bar_humor))
+
         self.theme_combo = QComboBox(self.stage)
         for key, t in THEMES.items():
             self.theme_combo.addItem(t["name"], key)
@@ -333,6 +354,11 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         self.watch_button.setToolTip("Visión continua de tu pantalla: TARS la ve y la comenta si merece la "
                                      "pena. Clic para activar o desactivar (también «deja de mirar mi pantalla»).")
         self.watch_button.clicked.connect(lambda: self.set_watch(not self.watch_on()))
+        self.ops_button = QPushButton("OPERACIONES", self.stage)
+        self.ops_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.ops_button.setToolTip("Centro de operaciones (F8): lo que espera tu firma, rutinas, recetas, permisos "
+                                   "y lo que ha aprendido")
+        self.ops_button.clicked.connect(lambda: self.open_operations())
 
     def resizeEvent(self, event):
         if event is not None:
@@ -349,7 +375,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         watch_w = 138
         self.watch_button.setGeometry(combo_x - set_w - watch_w - 20, 22, watch_w, 32)
         self.core_widget.clock_right = combo_x - set_w - watch_w - 36
-        for wdg in (self.settings_button, self.watch_button, self.voice_combo, self.history_button, self.voice_button,
+        for wdg in (self.settings_button, self.watch_button, self.ops_button, self.voice_combo, self.history_button, self.voice_button,
                     self.view_button):
             wdg.setStyleSheet(self.theme_combo.styleSheet())
         left_w = min(int(w * 0.225), max(205, int(w * 0.25)))
@@ -366,6 +392,9 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         self.input_frame.setGeometry(input_x, input_y, max(180, send_x - input_x - 12), int(h * 0.07))
         self.btn_send.setGeometry(send_x, input_y, send_w, int(h * 0.07))
         self.btn_mic.setGeometry(send_x + send_w + 8, input_y, mic_w, int(h * 0.07))
+        ops_x = send_x + send_w + mic_w + 20                    # hueco libre a la derecha del micrófono
+        ops_w = max(118, min(170, w - margin - ops_x))
+        self.ops_button.setGeometry(w - margin - ops_w, input_y + (int(h * 0.07) - 32) // 2, ops_w, 32)
 
     # ---------- paneles plegables y modo foco ----------
     def layout_state(self):
@@ -548,6 +577,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
             self.core_widget.paused = self.isMinimized()
             self.apply_performance()
         elif event.type() == QEvent.Type.ActivationChange and hasattr(self, "timer"):
+            self.wake_up()
             self.apply_performance()               # en segundo plano, menos FPS
         super().changeEvent(event)
 
@@ -729,6 +759,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
 
     def new_conversation(self):
         self._abandon_current()
+        self._taint_turns = 0
         history.new()
         self.render_history()
 
@@ -768,7 +799,15 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
                   "screen_allowed": bool(tars_config.get("allow_screen", True)) and
                   bool(tars_config.get("send_screen", True)), "image": None,
                   "actions_note": self.actions_note()}
+        self._last_prompt = text                 # por si hay que repetirla con el cerebro local
         self._action_hops = 0                    # una orden nueva reinicia la cadena de acciones
+        self._taint_turns = max(0, self._taint_turns - 1)
+        self.note_seen(text)
+        routines = self.routine_context(text)
+        if routines:
+            extras["actions_note"] = (extras["actions_note"] or "") + routines
+            extras["taint"] = "se apoya en lo que dijo una rutina"
+        text = self.expand_recipe(text)          # «/receta»: el modelo recibe los pasos
         if self.watch_on() and self.watch_cfg().get("attach", False):
             # Visión continua activada: la pantalla actual va con el mensaje, sin preguntar.
             b64 = self.watch_capture_b64(fresh=True)
@@ -838,6 +877,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
     # ---------- estados ----------
     def _on_state_change(self, old, new):
         self.core_widget.tars_state = new
+        self.wake_up()
         if new == "error":
             self.speak_timer = 2.3
         try:
@@ -898,6 +938,8 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
                     self.game_echo(reply_text)
                 if cerebro.is_complete_reply(reply_text, finish):
                     self._suggest_memories(data.get("prompt", ""), reply_text)
+                    self.suggest_incident(data.get("prompt", ""), reply_text)
+                    self.check_claim(data.get("prompt", ""), reply_text, data.get("actions"))
                 if data.get("actions") and finish != "cancelled":
                     self.handle_actions(req_id, data["actions"])
             if self.core_widget.link[0] in ("slow", "down"):
@@ -918,6 +960,8 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
                     else self.core_widget.link
                 self._finish_request(req_id)
                 self.state.set("error", "fallo de la petición")
+                # Si ya se hizo algún paso del encargo, no se repite solo: podría hacer dos veces lo mismo.
+                self.offer_fallback(msg, None if self._action_hops else getattr(self, "_last_prompt", None))
         elif kind == "voice_ready":
             # Solo suena el audio actual; lo viejo o silenciado se descarta.
             wanted = req_id is not None and req_id == self.voice_tag
@@ -1018,6 +1062,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
         if now - self._snap_clock >= 0.5:               # telemetría: 2 veces por segundo basta
             self._snap_clock = now
             self._apply_snapshot()
+            self.rest_tick()
             self._adapt_tick = getattr(self, "_adapt_tick", 0) + 1
             if self._adapt_tick % 6 == 0:                # cada 3 s
                 self.adapt_fps()
@@ -1046,6 +1091,8 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
             self.input_frame.tick(dt)
             for panel in (self.panel_stats, self.panel_config, self.panel_chat):
                 panel.tick(dt)
+            if self.stage.layer is not None:
+                self.stage.layer.tick(dt)
             # Los paneles no se fuerzan: el núcleo los repinta a «FPS de los paneles» y su
             # dibujo está en caché (ver tars_hud.CachedChrome y Core3DWidget._request_paint).
 
@@ -1081,7 +1128,8 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
     def bring_to_front(self):
         """Otra copia de TARS pidió mostrarse: se restaura esta ventana."""
         if self.isMinimized() or not self.isVisible():
-            self.showNormal()
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)    # como estaba
+            self.show()
         self.raise_()
         self.activateWindow()
 
@@ -1097,6 +1145,7 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
                 self.overlay.stop()
         except Exception:
             LOGGER.exception("Cierre del modo partida")
+        self.stop_operations()
         self.reminder_timer.stop()
         self.health_timer.stop()
         if self.config_save_timer.isActive():
@@ -1147,6 +1196,8 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
             self.open_control_room()
         elif key == Qt.Key.Key_F7:
             self.open_privacy_center()
+        elif key == Qt.Key.Key_F8:
+            self.open_operations()
         elif key == Qt.Key.Key_Comma and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
             self.open_settings()
         else:
@@ -1156,18 +1207,30 @@ class TarsWindow(CerebroLocalMixin, ModosMixin, TelegramMixin, WhatsAppMixin, Ju
 INSTANCE_NAME = "tars-os-" + "".join(ch for ch in (os.getenv("USERNAME") or os.getenv("USER") or "u") if ch.isalnum())
 
 
-def _already_running():
+def _already_running(show=True):
     """Una sola copia de TARS: si ya hay una abierta (p. ej. arrancó con Windows y vuelves a
     abrir TARS.exe), se le pide que se muestre y esta se cierra."""
     from PyQt6.QtNetwork import QLocalSocket
     sock = QLocalSocket()
     sock.connectToServer(INSTANCE_NAME)
     if sock.waitForConnected(300):
-        sock.write(b"show")
-        sock.waitForBytesWritten(300)
+        if show:
+            sock.write(b"show")
+            sock.waitForBytesWritten(300)
         sock.disconnectFromServer()
         return True
     return False
+
+
+def _nothing_to_wake_for():
+    """Windows abrió esta copia por una rutina: ¿sobra? (ya no se quiere, modo privacidad o fuera de hora)."""
+    if not section("routines").get("wake"):
+        try:
+            inicio.remove_wake()                      # quedó una tarea suelta (p. ej. borraste tus datos)
+        except OSError:
+            LOGGER.exception("Quitar la tarea de las rutinas")
+        return True
+    return modos.cfg_of(tars_config)["active"] == "privacidad" or not rutinas.RoutineStore(DATA_DIR).worth_opening()
 
 
 def _listen_for_others(window):
@@ -1218,7 +1281,8 @@ def main():
         if os.path.exists(icon):
             from PyQt6.QtGui import QIcon
             app.setWindowIcon(QIcon(icon))
-        if _already_running():
+        woken = inicio.started_for_routines()
+        if _already_running(show=not woken) or (woken and _nothing_to_wake_for()):
             return 0
         window = TarsWindow()      # noqa: F841 (debe seguir vivo mientras corre la app)
         window._instance_server = _listen_for_others(window)

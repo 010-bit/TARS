@@ -345,3 +345,38 @@ def test_detener_corta_aunque_la_red_este_bloqueada():
     t0 = time.perf_counter()
     reply, finish = c.stream_reply(Client2(), [], cancel_event=ev2, retries=())
     assert finish == "cancelled" and reply == "Hola" and time.perf_counter() - t0 < 1.5, (reply, finish)
+
+
+def test_un_config_perdido_no_borra_las_claves_guardadas():
+    from _apoyo import keyring
+    store, cache = dict(keyring.STORE), dict(c._secret_cache)
+    raw = c.SETTINGS_FILE.read_bytes() if c.SETTINGS_FILE.exists() else None
+
+    def fresh():                                 # como un proceso recién abierto
+        c._secret_cache.clear()
+        c._secret_cache["value"] = None
+        return c.load_settings()
+    try:
+        for content in (None, "{esto no es json"):
+            keyring.STORE.clear()
+            keyring.STORE.update({(c.KEYRING_SERVICE, u): "v-" + u for u in c.SECRET_FIELDS.values()})
+            c.SETTINGS_FILE.unlink(missing_ok=True)
+            if content:
+                c.SETTINGS_FILE.write_text(content, encoding="utf-8")
+            c.save_settings(fresh())
+            assert len(keyring.STORE) == len(c.SECRET_FIELDS), (content, list(keyring.STORE))
+            again = fresh()                      # y a la siguiente apertura vuelven
+            assert again["tg_token"] == "v-telegram_token" and again["api_key"] == "v-api_key"
+        again["tg_token"] = ""                   # quitarla a propósito sí la borra
+        c.save_settings(again)
+        assert (c.KEYRING_SERVICE, "telegram_token") not in keyring.STORE
+        assert len(keyring.STORE) == len(c.SECRET_FIELDS) - 1
+    finally:
+        keyring.STORE.clear()
+        keyring.STORE.update(store)
+        c._secret_cache.clear()
+        c._secret_cache.update(cache)
+        if raw is None:
+            c.SETTINGS_FILE.unlink(missing_ok=True)
+        else:
+            c.SETTINGS_FILE.write_bytes(raw)

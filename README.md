@@ -21,6 +21,18 @@ Asistente de escritorio con personalidad, inspirado en el robot TARS. Interfaz H
 - **Voz local con Kokoro**: 28 voces, 3 de ellas en español, sin internet tras la primera descarga. El motor está separado del resto: se puede cambiar por otro sin tocar TARS.
 - **Pulsar para hablar** (F4 o botón MIC) o **manos libres** con `Ctrl+Alt+T` desde cualquier app: empieza a escuchar y envía solo tras una pausa. Transcribe en tu PC con faster-whisper y no hay escucha permanente.
 
+**Trabaja contigo (nuevo en la 2.0)**
+- **Puesto**: un documento corto con quién eres, qué hace por ti y qué no debe hacer nunca. Lo lee antes de cada mensaje. Escribe «entrevístame» y sale de ocho preguntas, o añade reglas sueltas: «regla: los precios, siempre con IVA».
+- **Recetas**: lo que le explicas una vez para no repetirlo. Se lanzan con `/nombre`, diciendo su nombre («dame el resumen de la mañana») o las elige TARS por su descripción. Trae tres de ejemplo y puedes pedirle «crea una receta para…».
+- **Lee antes de contestar**: archivos (texto, código, CSV, Word y Excel), carpetas y páginas web, y encadena hasta 8 pasos para terminar un encargo. Nunca abre archivos de claves, tapa las contraseñas que encuentre y no puede leer direcciones de tu red local.
+- **Rutinas**: «cada lunes a las 7:30 prepárame…», «cada 2 horas…». Se lanzan solas mientras TARS está abierto y, si marcas la casilla en `F8` → Rutinas, también cerrado: Windows lo abre a la hora. Van con su propio permiso si lo necesitan, y te cuentan el resultado en el chat y por Telegram. Si a su hora el PC estaba apagado, quedan como «se me pasó»: no se hacen a destiempo.
+- **Calendario**: pega el enlace privado de Google Calendar, Outlook o iCloud (⚙ AJUSTES → ASISTENTE → CALENDARIO) y pregunta «¿qué tengo hoy?» o «agenda de la semana». Sale también en el saludo y en el resumen de la mañana. Sin iniciar sesión y solo de lectura.
+- **Equipo**: reparte un trabajo grande entre dos y cuatro ayudantes a la vez. Solo pueden leer.
+- **Aprende de sus errores**: si le corriges, propone apuntarlo en su cuaderno. Cada incidencia se vuelve una pregunta de examen («pasa el examen», o cada domingo), que corrige otra consulta aparte citando su respuesta. A la segunda vez, propone hacerlo regla.
+- **Centro de operaciones** (`F8` o botón OPERACIONES): lo que espera tu firma con su texto completo, la línea del día, y puesto, recetas, rutinas, permisos, equipo y examen en un solo sitio.
+- **Plan B si tu servidor cae**: si tienes descargado el cerebro local, TARS ofrece usarlo en ese momento y repite tu pregunta. Es temporal: «vuelve a mi servidor», o al reabrir TARS, y todo queda como estaba.
+- **No cuela un «ya lo hice»**: si dice que hizo algo y no pidió ninguna acción, TARS te avisa de que en tu PC no ha cambiado nada.
+
 **Núcleo e interfaz**
 - **Cinco estados visibles**: reposo, escuchando, pensando, hablando y error, con transiciones validadas. El núcleo nunca se queda colgado.
 - **Cuatro temas animados**: Liquid Glass, Carbono Forjado, Cyberpunk (megaciudad de neón) y Simbionte (segunda piel negra viva). Colores, fuentes, tamaño de texto y estilo del núcleo personalizables.
@@ -43,7 +55,7 @@ Asistente de escritorio con personalidad, inspirado en el robot TARS. Interfaz H
 - **Bobadas**: «roastea mi escritorio», «modo Bruce Wayne», «sala de control» (`F6`), «activa el avatar», una docena de frases secretas y el código Konami.
 - **Informe de partida real**: al cerrar el juego, TARS escribe en el chat lo que costó (CPU, RAM, FPS del círculo, captura y respuesta del modelo) y guarda el detalle segundo a segundo en `~/.tars/partidas/`.
 - **Modo juego automático**: detecta juegos o pantalla completa (una ventana maximizada no cuenta) y baja la animación de TARS a 12 FPS. Minimizado no consume en pintado. Panel de rendimiento con F3.
-- **Fluido**: el núcleo y los fondos se dibujan con la **GPU (OpenGL)** y TARS pide a Windows la **gráfica dedicada** (NVIDIA/AMD) en portátiles con dos. El fondo animado se guarda en una textura a sus propios FPS, los paneles se componen en la GPU y su marco solo repinta los reflejos (no el contenido). En segundo plano baja a 24 FPS y, si el equipo no llega, ajusta los FPS solo. Calidad MÁXIMA / EQUILIBRADA / LIGERA y GPU en ⚙ AJUSTES → RENDIMIENTO.
+- **Fluido**: el núcleo y los fondos se dibujan con la **GPU (OpenGL)** y TARS pide a Windows la **gráfica dedicada** (NVIDIA/AMD) en portátiles con dos. El fondo animado se guarda en una textura a sus propios FPS, los paneles se componen en la GPU y su marco solo repinta los reflejos (no el contenido). **En reposo ahorra CPU**: si no lo tocas unos segundos baja a 30 FPS (gira tan despacio que se ve igual), a 12 si nadie usa el PC en 5 minutos, y vuelve a 60 al instante cuando mueves el ratón, escribes o le hablas. En segundo plano baja a 24 FPS y, si el equipo no llega, ajusta los FPS solo. Calidad MÁXIMA / EQUILIBRADA / LIGERA y GPU en ⚙ AJUSTES → RENDIMIENTO.
 - **Telemetría de juegos** (opcional, con PresentMon): FPS, mínimo del 1 % y tirones. Avisa de caídas con la causa probable (CPU, GPU, VRAM o temperatura), sin tocar el juego.
 - **Recordatorios de autocuidado** configurables: agua, vista, moverse y hora de dormir, con la personalidad del perfil. Se aplazan mientras juegas.
 - **Control de luces**: WiZ, Yeelight, Govee y Philips Hue por red local, y tiras Bluetooth de las apps «LED LAMP», «Lotus Lantern» (ELK-BLEDOM) y «Happy Lighting» (Triones), con detección automática del protocolo. Escenas, órdenes por chat («TARS, activa el modo Noche») y sincronía con los estados del núcleo.
@@ -53,14 +65,14 @@ Asistente de escritorio con personalidad, inspirado en el robot TARS. Interfaz H
 | | |
 |---|---|
 | Sistema | Windows 10/11 (probado). Linux y macOS deberían funcionar, salvo el modo juego y la detección de inactividad, que son específicos de Windows. |
-| Python | **3.10, 3.11 o 3.12**. Probado de verdad en Windows 11 con Python 3.12 (versiones exactas en `requirements-lock.txt`); 3.10 y 3.11 están previstos en la integración continua, que se activa al subir el repositorio. Kokoro y faster-whisper no son compatibles con 3.13 todavía. |
+| Python | **3.10, 3.11 o 3.12**. Probado de verdad en Windows 11 con Python 3.12 (versiones exactas en `requirements-lock.txt`); 3.10 y 3.11 se prueban en GitHub. Kokoro y faster-whisper no son compatibles con 3.13 todavía. |
 | Modelo de chat | Cualquier servidor compatible con OpenAI (`/v1/chat/completions`): OmniRoute, LM Studio, Ollama, etc. |
 
 ## Instalación
 
 ```powershell
-git clone https://github.com/<tu-usuario>/tars-os.git   # el repositorio aún no es público: cambia la dirección cuando lo sea
-cd tars-os
+git clone https://github.com/010-bit/TARS.git
+cd TARS
 python -m venv venv
 .\venv\Scripts\activate
 python -m pip install -r requirements.txt
@@ -87,6 +99,7 @@ python -m pip install -r requirements-extras.txt      # GPU NVIDIA y luces Bluet
 
 - La versión normal no incluye Kokoro ni el micrófono (pesan varios GB); la voz gratis de Edge y ElevenLabs sí funcionan. Para voz local usa `-Completa` o sigue con `python tars.py`.
 - **Arrancar con Windows**: ⚙ AJUSTES → ASISTENTE → INICIO (también «iniciar minimizado»). No necesita permisos de administrador.
+- **Rutinas con TARS cerrado** (apagado de fábrica): `F8` → Rutinas → «Abrir TARS a la hora de cada rutina». Crea una tarea en el Programador de tareas de Windows («TARS OS rutinas …») que lo abre minimizado, sin saludo ni quitarte el foco, y lo deja abierto. El PC tiene que estar encendido y con tu sesión iniciada: no lo despierta si está suspendido, pero si vuelve dentro del margen (2 horas), la rutina se hace. Las de «cada N horas» solo corren con TARS abierto. Al desmarcar la casilla se borra la tarea; **desmárcala antes de borrar TARS**.
 - Solo hay una copia abierta: si TARS ya está en marcha, abrirlo otra vez trae la ventana al frente.
 - El .exe no lleva nada privado: tus ajustes, memoria y conversaciones siguen en `~/.tars/`. `config.local.json`, si lo usas, va **junto** a `TARS.exe` (el script lo copia ahí solo en tu PC).
 - Si PowerShell no deja ejecutar el script: `powershell -ExecutionPolicy Bypass -File .\build_exe.ps1`.
@@ -143,6 +156,13 @@ python tars.py --diagnostico      # informe para reportar fallos (sin claves ni 
 | Luces | «TARS, activa el modo Noche», «apaga las luces» (si una escena se llama como un modo, manda la escena) |
 | Modos de actividad | «modo estudio», «modo trabajo», «modo descanso», «modo privado», «sal del modo», «qué modos hay» (también por Telegram) |
 | Centro de privacidad | `F7` o «centro de privacidad» |
+| Centro de operaciones | `F8`, botón **OPERACIONES** u «operaciones» |
+| Puesto | «entrevístame», «tu puesto», «regla: …» |
+| Recetas | `/nombre`, `/` para verlas, «crea una receta para…» |
+| Calendario | «¿qué tengo hoy?», «¿qué tengo mañana?», «agenda de la semana» |
+| Rutinas | «cada viernes a las 18:00 …», «mis rutinas», «lanza / pausa / borra la rutina …», «detén la rutina» |
+| Cambiar de cerebro | «usa el cerebro local», «vuelve a mi servidor» |
+| Errores y examen | «apunta una incidencia: …», «mis incidencias», «pasa el examen» |
 | Estadísticas de partidas | «mis estadísticas» (resumen + página con gráficas) |
 | Salir | `Esc` |
 
@@ -158,6 +178,11 @@ TARS guarda sus datos en tu equipo, pero **no todo se queda en él**: para funci
 | El texto de cada respuesta hablada | Microsoft (voz Edge) o ElevenLabs | Cuando TARS habla con esos motores | Voz Kokoro (local) o voz apagada |
 | Tus mensajes de Telegram/WhatsApp, las respuestas de TARS y las capturas que pidas por ahí | Telegram o Meta | Solo si activas esa integración | ASISTENTE → Telegram / WhatsApp |
 | Peticiones de titulares | Google Noticias y los RSS que añadas | Al saludar o pedir noticias | ASISTENTE → Noticias |
+| Tu puesto y los títulos de tus recetas | Tu servidor de modelos | En cada mensaje | Vaciar el puesto o borrar recetas (`F8`) |
+| El texto de los archivos y carpetas que lea para ti (con las claves tapadas) | Tu servidor de modelos | Cuando un encargo lo necesita; de fábrica pregunta antes | `F7` o `F8` → Permisos |
+| La dirección de cada web que lea | Esa web; su texto va a tu servidor de modelos | Cuando un encargo lo necesita; de fábrica pregunta antes | `F7` o `F8` → Permisos |
+| Título, hora y lugar de tus eventos (nunca la descripción ni los invitados) | Tu servidor de modelos | Solo si conectas tu calendario: al preguntar, en el saludo y en las rutinas que lo usen | `F7`, o ASISTENTE → CALENDARIO → Desconectar |
+| Los encargos de tus rutinas y lo que lean | Tu servidor de modelos | A su hora, con TARS abierto (o cerrado, si marcaste que Windows lo abra) | `F8` → Rutinas → Pausar |
 | Lo que hagan los comandos o webs que TARS abra por orden tuya | Donde vayan | Al confirmar la acción | Permisos de acciones |
 
 Tu voz (micrófono) se transcribe en local con faster-whisper; el audio no sale del PC. TARS no tiene telemetría propia ni envía nada a su autor.
@@ -168,6 +193,9 @@ En tu equipo, en `~/.tars/`, queda:
 |---|---|
 | `conversation.json` | Conversaciones (máx. 200 mensajes cada una). |
 | `memoria.json` | Solo lo que aprobaste guardar. |
+| `puesto.md`, `recetas/` | Tu puesto y tus recetas, en texto que puedes editar. Se guarda la versión anterior de cada uno. |
+| `rutinas.json`, `rutinas-registro.jsonl` | Tus rutinas y lo que contestó cada una (el registro se renueva al llegar a 1 MB). |
+| `aprendizaje.json` | Cuaderno de incidencias y preguntas de examen con sus notas. |
 | `noticias.json` | Últimos titulares descargados (caché de 30 minutos). |
 | `error.log` | Solo si TARS no pudo arrancar (sin claves ni conversaciones). |
 | `config.json` | Ajustes. La clave del servidor **no** va aquí: se guarda en el Administrador de credenciales de Windows (paquete `keyring`). Sin `keyring`, solo se escribe en texto plano si tú lo eliges. |
@@ -193,7 +221,7 @@ En tu equipo, en `~/.tars/`, queda:
 ## Estructura
 
 ```
-tars.py                       Lanzador: comprueba el entorno; --consola, --voz, --diagnostico, --inicio
+tars.py                       Lanzador: comprueba el entorno; --consola, --voz, --diagnostico, --inicio, --rutinas, --datos
 tars.spec, build_exe.ps1      Empaquetado como TARS.exe (PyInstaller)
 assets/tars.ico               Icono (agujero negro); se regenera con python assets/generar_icono.py --salida assets/tars.ico
 tars_interface.py             Ventana principal: chat, eventos, bucle de animación
@@ -211,6 +239,8 @@ tars_interface.py             Ventana principal: chat, eventos, bucle de animaci
   tars_ventana_ajustes.py     Tema, apariencia, conexión y clave
   tars_ventana_tarjetas.py    Tarjetas de memoria, recordatorios y acciones
   tars_ventana_asistente.py   Visión continua, saludo, noticias, acciones, manos libres, inicio
+  tars_ventana_operaciones.py Puesto, recetas, rutinas, equipo y examen en el chat y en Telegram
+  tars_operaciones.py         Centro de operaciones (F8)
   tars_ventana_juego.py       Modo partida: círculo, copiloto, informe
   tars_overlay.py             El círculo flotante (siempre encima, transparente al ratón)
 
@@ -223,6 +253,13 @@ tars_interface.py             Ventana principal: chat, eventos, bucle de animaci
   tars_comandos.py            Órdenes de configuración por chat (humor, honestidad, perfil, tema…)
   tars_noticias.py            Noticias por RSS/Atom y saludo
   tars_acciones.py            Acciones en el PC con permisos (abrir, crear archivos, comandos…)
+  tars_lectura.py             Lectura segura de archivos, carpetas y webs (solo lectura)
+  tars_agente.py              Encargos de varios pasos sin nadie delante: rutinas, ayudantes y Telegram
+  tars_puesto.py              El puesto: documento, reglas y entrevista
+  tars_recetas.py             Recetas: guardar, elegir y abrir
+  tars_calendario.py          Calendario de solo lectura (enlace iCal), repeticiones y zonas horarias
+  tars_rutinas.py             Rutinas: entender horarios, cuándo toca y registro
+  tars_aprendizaje.py         Cuaderno de incidencias y examen
   tars_bobadas.py             Easter eggs, Konami, roaster, museo de victorias y funeral de partidas
   tars_sala.py                Sala de control (F6): los sistemas de TARS en vivo
   tars_privacidad.py          Centro de privacidad (F7): qué sale del PC, a dónde, cuándo y sus interruptores
@@ -237,7 +274,7 @@ tars_interface.py             Ventana principal: chat, eventos, bucle de animaci
   tars_hud_controles.py       Paneles, barras y botones del HUD (el núcleo 3D sigue en tars_hud.py)
   tars_whatsapp.py            WhatsApp (experimental; API oficial de Meta): servidor local con firma, solo tu número
   tars_telegram.py            Telegram: bot propio, vinculación con código, botones de confirmación, capturas
-  tars_inicio.py              Arrancar con Windows
+  tars_inicio.py              Arrancar con Windows y abrir TARS a la hora de una rutina
   tars_juegos.py              Perfiles de juego, avisos, sitio inteligente del círculo e informe
   tars_captura.py             Captura de la partida en un hilo (mss), sin congelar TARS ni el juego
 
@@ -252,7 +289,7 @@ python tests\run_tests.py memoria    # solo un grupo
 python -m pytest tests               # también vale, si tienes pytest
 ```
 
-Las pruebas no tocan tus datos, tu servidor, tu clave ni tus luces: usan una carpeta temporal, un servidor de modelos falso, un almacén de claves en memoria y tiras Bluetooth simuladas. La interfaz se prueba con Qt real sin abrir ventanas. El flujo `.github/workflows/pruebas.yml` está listo para ejecutarlas en Windows y Linux con Python 3.10, 3.11 y 3.12, pero **todavía no ha corrido nunca**: el proyecto aún no está en GitHub. Hasta entonces, lo único comprobado es Windows 11 + Python 3.12.
+Las pruebas no tocan tus datos, tu servidor, tu clave ni tus luces: usan una carpeta temporal, un servidor de modelos falso, un almacén de claves en memoria y tiras Bluetooth simuladas. La interfaz se prueba con Qt real sin abrir ventanas. En GitHub, `.github/workflows/pruebas.yml` las ejecuta en Windows y Linux con Python 3.10, 3.11 y 3.12 con cada cambio que se sube.
 
 Lo que no se puede automatizar (luces reales, micrófono, juegos, monitores) está en [PRUEBAS_MANUALES.md](PRUEBAS_MANUALES.md).
 

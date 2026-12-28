@@ -40,7 +40,7 @@ MODES = {
                  "desc": "Tranquilo y cercano, sin comentarios por su cuenta.",
                  "set": {"humor": 70, "profile": "Neural", "watch.proactive": False, "core_style": "avatar"}},
     "privacidad": {"name": "Privacidad", "icon": "◌",
-                   "desc": "No ve ni envía tu pantalla (visión, capturas, Telegram y copiloto).",
+                   "desc": "No ve ni envía tu pantalla (visión, capturas, Telegram y copiloto) y las rutinas esperan.",
                    "set": {"allow_screen": False}},
 }
 ORDER = ("trabajo", "estudio", "juego", "descanso", "privacidad")

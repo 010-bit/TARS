@@ -23,7 +23,7 @@ if not COMPLETA:
                  "faster_whisper", "ctranslate2", "onnxruntime", "scipy", "pandas", "librosa", "numba"]
 
 HIDDEN = ["keyring.backends.Windows", "win32timezone", "PyQt6.QtNetwork", "PyQt6.QtOpenGL", "PyQt6.QtOpenGLWidgets", "mss", "mss.windows",
-          "edge_tts", "aiohttp", "certifi"]
+          "edge_tts", "aiohttp", "certifi", "zoneinfo", "tzdata"]
 if COMPLETA:
     HIDDEN += ["kokoro", "faster_whisper", "sounddevice", "soundfile"]
 
