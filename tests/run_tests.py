@@ -8,6 +8,7 @@
 Devuelve código 0 si todo pasa. Nunca toca tus datos, tu servidor ni tus luces: ver _apoyo.py.
 """
 import importlib
+import os
 import sys
 import time
 import traceback
@@ -20,7 +21,6 @@ sys.path.insert(0, str(HERE))
 
 def parallel(files):
     """Un proceso por archivo (cada uno con su carpeta de datos): más rápido y sin restos entre pruebas."""
-    import os
     import re
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
@@ -98,6 +98,9 @@ def main(argv):
                 traceback.print_exc()
     for name, tb in failures:
         print("\n" + "=" * 70 + f"\nFALLO: {name}\n" + tb)
+        if os.getenv("GITHUB_ACTIONS"):                  # el motivo, a la vista en la página de la ejecución
+            brief = tb[-1500:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+            print(f"::error title={name.replace('::', ' · ')}::{brief}")
     print(f"\n{passed} correctas · {failed} fallidas · {skipped} omitidas · {time.perf_counter() - t0:.1f} s")
     return 1 if failed else 0
 
@@ -105,5 +108,4 @@ def main(argv):
 if __name__ == "__main__":
     code = main(sys.argv[1:])
     sys.stdout.flush()
-    import os
     os._exit(code)          # no esperar a hilos de fondo (monitor, luces) al terminar
